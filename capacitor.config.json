@@ -1,0 +1,10 @@
+{
+  "appId": "com.guesstheimpostor.app",
+  "appName": "Guess the Impostor",
+  "webDir": "www",
+  "backgroundColor": "#0b0a26",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
