@@ -812,6 +812,399 @@ Lays|Pringles
 Oishi|Chippy
 Chippy|Piattos
 Piattos|Nova
+`),
+P('easy', '🧸', 'Easy Words', 'Madaling Salita', `
+Ball|Balloon|Bola|Lobo
+Balloon|Kite|Lobo|Saranggola
+Kite|Airplane|Saranggola|Eroplano
+Doll|Teddy bear|Manika|Teddy bear
+Teddy bear|Doll|Teddy bear|Manika
+Toy car|Toy train|Laruang kotse|Laruang tren
+Blocks|Puzzle|Building blocks|Puzzle
+Crayon|Pencil|Krayola|Lapis
+Book|Notebook|Aklat|Kuwaderno
+Bag|Box|Bag|Kahon
+Box|Basket|Kahon|Basket
+Basket|Bucket|Basket|Balde
+Bed|Chair|Kama|Upuan
+Chair|Table|Upuan|Mesa
+Table|Bed|Mesa|Kama
+Spoon|Fork|Kutsara|Tinidor
+Cup|Bowl|Tasa|Mangkok
+House|Tent|Bahay|Tolda
+Tree|Flower|Puno|Bulaklak
+Flower|Leaf|Bulaklak|Dahon
+Sun|Moon|Araw|Buwan
+Moon|Star|Buwan|Bituin
+Star|Sun|Bituin|Araw
+Cloud|Rain|Ulap|Ulan
+Rain|Snow|Ulan|Niyebe
+Fish|Bird|Isda|Ibon
+Bird|Butterfly|Ibon|Paruparo
+Dog|Cat|Aso|Pusa
+Cat|Rabbit|Pusa|Kuneho
+Cow|Pig|Baka|Baboy
+Pig|Goat|Baboy|Kambing
+Chicken|Duck|Manok|Itik
+Apple|Orange|Mansanas|Dalandan
+Banana|Mango|Saging|Mangga
+Bread|Rice|Tinapay|Kanin
+Milk|Water|Gatas|Tubig
+Egg|Chicken|Itlog|Manok
+Candy|Chocolate|Kendi|Tsokolate
+Ice cream|Cake|Sorbetes|Keyk
+Hat|Cap|Sumbrero|Cap
+Shoes|Socks|Sapatos|Medyas
+Shirt|Pants|Damit|Pantalon
+Umbrella|Raincoat|Payong|Kapote
+Car|Bus|Kotse|Bus
+Bus|Train|Bus|Tren
+Boat|Ship|Bangka|Barko
+Airplane|Helicopter|Eroplano|Helikopter
+Bicycle|Tricycle|Bisikleta|Traysikel
+Phone|Television|Telepono|Telebisyon
+Clock|Calendar|Orasan|Kalendaryo
+Key|Door|Susi|Pinto
+Door|Window|Pinto|Bintana
+Window|Mirror|Bintana|Salamin
+Soap|Towel|Sabon|Tuwalya
+Toothbrush|Comb|Sipilyo|Suklay
+Rainbow|Cloud|Bahaghari|Ulap
+Fire|Ice|Apoy|Yelo
+Heart|Star|Puso|Bituin
+Christmas tree|Parol|Krismas tri|Parol
+Birthday cake|Candles|Keyk sa kaarawan|Kandila
+`),
+P('tagalog', '🗣️', 'Tagalog Words', 'Salitang Tagalog', `
+Bahay|Kubo
+Kubo|Barung-barong
+Kaibigan|Kaklase
+Kapitbahay|Kamag-anak
+Kamag-anak|Pamilya
+Pamilya|Magkakapatid
+Nanay|Lola
+Tatay|Lolo
+Lola|Tita
+Lolo|Tito
+Kuya|Ate
+Ate|Kuya
+Bunso|Panganay
+Panganay|Bunso
+Pag-ibig|Pagmamahal
+Tuwa|Saya
+Lungkot|Pighati
+Galit|Inis
+Takot|Kaba
+Hiya|Pagkailang
+Pagod|Antok
+Gutom|Uhaw
+Uhaw|Gutom
+Ulan|Baha
+Hangin|Bagyo
+Liwanag|Dilim
+Umaga|Tanghali
+Tanghali|Hapon
+Hapon|Takipsilim
+Kalsada|Eskinita
+Eskinita|Bakuran
+Bakuran|Hardin
+Tindahan|Palengke
+Palengke|Pamilihan
+Paaralan|Silid-aralan
+Simbahan|Kapilya
+Ospital|Klinika
+Kamay|Daliri
+Daliri|Kuko
+Paa|Tuhod
+Ulo|Buhok
+Mata|Tainga
+Tainga|Ilong
+Ilong|Bibig
+Bibig|Ngipin
+Puso|Atay
+Tubig|Gatas
+Kanin|Ulam
+Ulam|Pulutan
+Sabaw|Sarsa
+Damit|Tela
+Tsinelas|Sapatos
+Payong|Kapote
+Salamin|Bintana
+Pera|Barya
+Barya|Sukli
+Trabaho|Hanapbuhay
+Pangarap|Hangarin
+`),
+P('phplaces', '🏞️', 'Philippine Places', 'Mga Lugar sa Pilipinas', `
+Batanes|Ilocos
+Sagada|Banaue
+Banaue|Sagada
+Laoag|Pagudpud
+Pagudpud|La Union
+La Union|Pagudpud
+Baler|Zambales
+Zambales|Subic
+Subic|Clark
+Clark|Subic
+Corregidor|Intramuros
+Taal Lake|Tagaytay Ridge
+Anilao|Puerto Galera
+Puerto Galera|Anilao
+Mindoro|Marinduque
+Marinduque|Romblon
+Romblon|Marinduque
+Coron|El Nido
+El Nido|Coron
+Puerto Princesa|El Nido
+Tubbataha Reef|Apo Reef
+Apo Reef|Tubbataha Reef
+Donsol|Legazpi
+Legazpi|Naga
+Caramoan|Donsol
+Sorsogon|Albay
+Masbate|Sorsogon
+Kalanggaman Island|Malapascua
+Malapascua|Bantayan Island
+Bantayan Island|Malapascua
+Kawasan Falls|Moalboal
+Moalboal|Oslob
+Oslob|Moalboal
+Panglao|Anda
+Anda|Panglao
+Siquijor|Camiguin
+Camiguin|Siquijor
+Dumaguete|Apo Island
+Apo Island|Dumaguete
+Iloilo|Bacolod
+Bacolod|Iloilo
+Guimaras|Iloilo
+Kalibo|Caticlan
+Caticlan|Kalibo
+Samar|Leyte
+Leyte|Samar
+Tacloban|Ormoc
+Cloud 9|General Luna
+Surigao|Dinagat
+Dinagat|Surigao
+Samal Island|Mount Apo
+Mount Apo|Mount Pulag
+Mount Pulag|Mount Apo
+Mount Pinatubo|Taal Volcano
+Lake Sebu|Lake Lanao
+Zamboanga|Cagayan de Oro
+`),
+P('events', '🎉', 'Events & Celebrations', 'Mga Okasyon', `
+Birthday|Anniversary|Kaarawan|Anibersaryo
+Wedding|Engagement|Kasal|Engagement
+Anniversary|Birthday|Anibersaryo|Kaarawan
+Baptism|Confirmation|Binyag|Kumpil
+Debut|Prom|Debut|Prom
+Prom|Debut|Prom|Debut
+Graduation|Recognition day|Pagtatapos|Recognition day
+Reunion|Gathering|Reunion|Salu-salo
+Christmas|New Year|Pasko|Bagong Taon
+New Year|Christmas|Bagong Taon|Pasko
+Noche Buena|Media Noche
+Media Noche|Noche Buena
+Simbang Gabi|Christmas caroling
+Christmas caroling|Simbang Gabi|Pamamasko|Simbang Gabi
+Valentine's Day|Anniversary|Araw ng mga Puso|Anibersaryo
+Halloween|Undas
+Undas|Halloween
+Holy Week|Lent|Mahal na Araw|Kuwaresma
+Easter|Holy Week|Pasko ng Pagkabuhay|Mahal na Araw
+Visita Iglesia|Pabasa
+Pabasa|Visita Iglesia
+Flores de Mayo|Santacruzan
+Santacruzan|Flores de Mayo
+Fiesta|Town fair|Pista|Perya
+Town fair|Fiesta|Perya|Pista
+Mother's Day|Father's Day|Araw ng mga Ina|Araw ng mga Ama
+Father's Day|Mother's Day|Araw ng mga Ama|Araw ng mga Ina
+Independence Day|National Heroes Day|Araw ng Kalayaan|Araw ng mga Bayani
+National Heroes Day|Independence Day|Araw ng mga Bayani|Araw ng Kalayaan
+Labor Day|Independence Day|Araw ng Paggawa|Araw ng Kalayaan
+April Fools' Day|Halloween
+Wake|Funeral|Lamay|Libing
+Funeral|Wake|Libing|Lamay
+Baby shower|Gender reveal
+Gender reveal|Baby shower
+Housewarming|Birthday party|Salu-salo sa bagong bahay|Birthday party
+Birthday party|Housewarming|Birthday party|Salu-salo sa bagong bahay
+Sleepover|Camping
+Picnic|Barbecue
+Barbecue|Potluck|Barbecue|Potluck
+Potluck|Barbecue|Potluck|Barbecue
+Concert|Music festival|Konsiyerto|Music festival
+Music festival|Concert|Music festival|Konsiyerto
+Parade|Street dance|Parada|Street dance
+Street dance|Parade|Street dance|Parada
+Basketball tournament|Liga
+Liga|Basketball tournament
+Retreat|Seminar
+Seminar|Workshop
+Workshop|Seminar
+Job interview|Orientation
+Orientation|Enrollment
+Fireworks show|New Year's countdown
+Prenup shoot|Photoshoot
+Photoshoot|Prenup shoot
+`),
+P('pinoy', '🧺', 'Pinoy Things & Culture', 'Gamit at Kultura ng Pinoy', `
+Tabo|Timba
+Timba|Tabo
+Tsinelas|Sandalyas
+Banig|Kumot
+Bayong|Basket
+Abanico|Pamaypay
+Pamaypay|Abanico
+Walis tingting|Walis tambo
+Walis tambo|Walis tingting
+Palayok|Kaldero
+Kaldero|Palayok
+Kawali|Kaserola
+Lusong|Almires
+Almires|Lusong
+Bangkito|Bangko
+Duyan|Banig
+Parol|Christmas lights
+Rosaryo|Eskapularyo
+Santo Niño|Santa Cruz
+Kalesa|Karitela
+Karitela|Kalesa
+Barong|Terno
+Terno|Baro't saya
+Salakot|Sumbrero
+Kimona|Saya
+Malong|Tapis
+Tapis|Malong
+Kamagong|Narra
+Yantok|Tungkod
+Bolo|Itak
+Itak|Bolo
+Araro|Kalaykay
+Kariton|Kalesa
+Kudkuran|Rallador
+Gitara|Banduria
+Kulintang|Gong
+Gong|Kulintang
+Videoke|Karaoke
+Magic Sing|Videoke
+Balikbayan box|Pabaon
+Pasalubong|Pabaon
+Mano po|Pagmamano
+Bayanihan|Pakikisama
+Pakikisama|Bayanihan
+Barkada|Kaibigan
+Aguinaldo|Bonus
+Ninong|Ninang
+Ninang|Ninong
+`),
+P('pgames', '🎲', 'Pinoy Games & Toys', 'Laro ng Lahi at Laruan', `
+Patintero|Taguan
+Taguan|Patintero
+Tumbang preso|Patintero
+Piko|Luksong tinik
+Luksong tinik|Luksong baka
+Luksong baka|Luksong lubid
+Luksong lubid|Luksong tinik
+Sipa|Takraw
+Syato|Tumbang preso
+Trumpo|Yoyo
+Yoyo|Trumpo
+Saranggola|Lobo
+Holen|Jolens
+Jackstones|Pick-up sticks
+Sungka|Dama
+Dama|Sungka
+Agawan base|Patintero
+Langit-lupa|Tagu-taguan
+Tagu-taguan|Langit-lupa
+Sack race|Relay race
+Relay race|Sack race
+Palo-sebo|Pabitin
+Pabitin|Palo-sebo
+Hampas-palayok|Pabitin
+Kadang-kadang|Sack race
+Jack en poy|Bato-bato pik
+Bato-bato pik|Jack en poy
+Chinese garter|Luksong lubid
+Barbie doll|Bratz
+Robot toy|Transformers toy
+Toy gun|Water gun
+Water gun|Toy gun
+Play-Doh|Clay
+Building blocks|Lego
+Stuffed toy|Teddy bear
+Slime|Play-Doh
+Rubik's cube|Puzzle
+Puzzle|Rubik's cube
+Uno cards|Pusoy
+Pusoy|Tong-its
+Tong-its|Pusoy
+Mobile Legends|Wild Rift
+Roblox|Minecraft
+Minecraft|Roblox
+Mario|Sonic
+Pokemon cards|Yu-Gi-Oh cards
+`),
+P('music', '🎵', 'Music & Instruments', 'Musika at Instrumento', `
+Guitar|Ukulele|Gitara|Ukulele
+Ukulele|Banjo|Ukulele|Banjo
+Piano|Keyboard|Piyano|Keyboard
+Keyboard|Piano|Keyboard|Piyano
+Drums|Bongos|Tambol|Bongos
+Bongos|Congas
+Violin|Cello|Byolin|Cello
+Cello|Double bass
+Flute|Clarinet|Plawta|Klarinete
+Clarinet|Saxophone
+Saxophone|Trumpet
+Trumpet|Trombone
+Trombone|Tuba
+Harmonica|Accordion
+Accordion|Harmonica
+Harp|Lyre|Alpa|Lira
+Xylophone|Glockenspiel
+Tambourine|Maracas
+Maracas|Tambourine
+Triangle|Cymbals
+Cymbals|Gong
+Gong|Kulintang
+Kulintang|Xylophone
+Bandurria|Guitar|Banduria|Gitara
+Rondalla|Orchestra
+Orchestra|Band
+Band|Choir|Banda|Koro
+Choir|Chorus|Koro|Chorus
+Karaoke|Videoke
+Microphone|Speaker|Mikropono|Speaker
+Speaker|Amplifier
+Amplifier|Speaker
+Earphones|Headphones
+Vinyl record|Cassette tape
+Cassette tape|CD
+CD|Vinyl record
+Radio|Jukebox
+Jukebox|Radio
+Concert|Recital|Konsiyerto|Recital
+Recital|Concert|Recital|Konsiyerto
+Lullaby|Nursery rhyme|Oyayi|Nursery rhyme
+Nursery rhyme|Lullaby
+National anthem|Hymn|Pambansang awit|Himno
+Hymn|National anthem|Himno|Pambansang awit
+Christmas carol|Hymn|Pamaskong awit|Himno
+Rap|Hip hop
+Hip hop|Rap
+OPM|K-pop
+K-pop|OPM
+Rock music|Metal
+Jazz|Blues
+Opera|Musical
+DJ|Radio host
+Songwriter|Composer|Manunulat ng awit|Kompositor
+Composer|Conductor|Kompositor|Konduktor
+Conductor|Composer|Konduktor|Kompositor
 `)
   ];
 })();

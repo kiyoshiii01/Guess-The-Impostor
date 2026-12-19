@@ -18,13 +18,16 @@ def fresh(p, players, cfg, settings=None):
     pg.goto(f'http://127.0.0.1:{port}/index.html'); pg.wait_for_selector('#splash', state='detached', timeout=5000)
     return b, pg
 G = lambda pg: pg.evaluate('window.__gti.G')
+styles = []
 def reveal_all(pg, n, grab=None):
     seen = []
     for i in range(n):
-        pg.locator('.btn').first.click()
+        pg.locator('.foot .btn').last.click()
         card = pg.locator('.holdcard'); bx = card.bounding_box()
         pg.mouse.move(bx['x'] + 40, bx['y'] + 40); pg.mouse.down(); pg.wait_for_timeout(120)
-        seen.append(pg.locator('.holdcard .face').inner_text()); pg.mouse.up(); pg.wait_for_timeout(60)
+        seen.append(pg.locator('.holdcard .face').inner_text())
+        styles.append(pg.evaluate("(()=>{const f=document.querySelector('.holdcard .face'),s=getComputedStyle(f);return [s.borderTopColor,s.backgroundImage,s.color,getComputedStyle(document.querySelector('.holdcard .word')).color].join('|')})()"))
+        pg.mouse.up(); pg.wait_for_timeout(60)
         pg.locator('.btn.good').click(); pg.wait_for_timeout(80)
     return seen
 def vote_secret(pg, pick):
@@ -32,9 +35,9 @@ def vote_secret(pg, pick):
     while G(pg)['phase'] == 'vote' and pg.locator('.vopt').count() >= 0:
         g = G(pg); V = g['vote']
         if not V or V.get('quick'): break
-        if pg.locator('.banner').count() and not pg.locator('.btn', has_text="I'm").count(): pg.locator('.btn').first.click(); pg.wait_for_timeout(60); continue
+        if pg.locator('.banner').count() and not pg.locator('.btn', has_text="I'm").count(): pg.locator('.foot .btn').last.click(); pg.wait_for_timeout(60); continue
         voter = V['voters'][V['idx']]
-        pg.locator('.btn').first.click(); pg.wait_for_timeout(50)
+        pg.locator('.foot .btn').last.click(); pg.wait_for_timeout(50)
         pg.locator('.vopt', has_text=pick(voter, g)).click(); pg.locator('.btn').last.click(); pg.wait_for_timeout(90)
 nm = lambda g, pid: [p for p in g['players'] if p['id'] == pid][0]['name']
 base = {'cats': ['food'], 'mode': 'elim', 'modeUser': True, 'impostors': 1, 'impAuto': False, 'hideCount': False, 'impKnow': False, 'hint': 'cat', 'undercover': False, 'timer': 1, 'autoVote': True, 'voteStyle': 'secret', 'lastChance': True}
@@ -80,7 +83,7 @@ with sync_playwright() as p:
     for round_ in range(2):
         for i in range(4):
             g = G(pg); V = g['vote']; voter = V['voters'][V['idx']]
-            pg.locator('.btn').first.click(); pg.wait_for_timeout(50)
+            pg.locator('.foot .btn').last.click(); pg.wait_for_timeout(50)
             tgt = pick(voter, g)
             if tgt not in [nm(g, c) for c in V['cands']]: tgt = [nm(g, c) for c in V['cands'] if c != voter][0]
             pg.locator('.vopt', has_text=tgt).click(); pg.locator('.btn').last.click(); pg.wait_for_timeout(100)
@@ -105,4 +108,79 @@ with sync_playwright() as p:
     seen = reveal_all(pg, 5); g = G(pg)
     imp_text = [s for s in seen if 'IMPOSTOR' in s][0]; assert g['word']['similar'] in imp_text
     print('E2 similar-word hint OK'); b.close()
+
+def start(pg):
+    pg.locator('.btn.big').click(); pg.locator('.foot .btn').click(); pg.locator('.foot .btn').click()
+with sync_playwright() as p:
+    # F: laps before voting (2 laps x 4 players), early-vote confirm, auto-open vote, cancel vote returns to discussion
+    b, pg = fresh(p, ['Ana', 'Ben', 'Carl', 'Dee'], dict(base, timer=0, turnRounds=2))
+    start(pg); reveal_all(pg, 4)
+    assert pg.locator('.btn.alt.big').count() == 1, 'vote must be locked while laps remain'
+    pg.locator('.btn.alt.big').click(); pg.wait_for_timeout(100); assert pg.locator('.sheet').count() == 1   # "vote early?"
+    pg.screenshot(path=f'{SH}/30_vote_early.png'); pg.locator('.sheet .btn.alt').click()
+    for i in range(7): pg.locator('.card .btn.alt').click(); pg.wait_for_timeout(40)
+    assert G(pg)['phase'] == 'discuss' and G(pg)['cycles'] == 1
+    pg.screenshot(path=f'{SH}/31_lap.png')
+    pg.locator('.card .btn.alt').click(); pg.wait_for_timeout(200)       # 8th press completes lap 2
+    assert pg.evaluate('window.__gti.G.phase') == 'vote', 'voting should open after the last lap'
+    pg.locator('.foot .btn').last.click(); pg.wait_for_timeout(80)           # "I'm X"
+    pg.locator('.vopt').first.click(); pg.locator('.btn').last.click(); pg.wait_for_timeout(100)  # one vote cast
+    pg.locator('.btn.alt').first.click(); pg.wait_for_timeout(120)       # cancel -> confirm (a vote was cast)
+    assert pg.locator('.sheet').count() == 1; pg.screenshot(path=f'{SH}/32_cancel_confirm.png')
+    pg.locator('.sheet .btn.bad').click(); pg.wait_for_timeout(200)
+    g = G(pg); assert g['phase'] == 'discuss' and g['vote'] is None and all(x['alive'] for x in g['players'])
+    print('F  laps + early vote + cancel vote OK'); b.close()
+    # G: hold to flip, release passes automatically
+    b, pg = fresh(p, ['Ana', 'Ben', 'Carl', 'Dee'], dict(base, timer=0, revealStyle='auto'))
+    start(pg)
+    for i in range(4):
+        assert G(pg)['revealIdx'] == i
+        pg.locator('.foot .btn').last.click(); card = pg.locator('.holdcard'); bx = card.bounding_box()
+        assert pg.locator('.foot .btn').count() == 0, 'no Hide & pass button in auto style'
+        pg.mouse.move(bx['x'] + 40, bx['y'] + 40); pg.mouse.down(); pg.wait_for_timeout(450)
+        if i == 0: pg.screenshot(path=f'{SH}/33_flip.png')
+        pg.mouse.up(); pg.wait_for_timeout(500)
+    assert G(pg)['phase'] == 'discuss'; print('G  hold-to-flip auto pass OK'); b.close()
+    # H: difficulty. easy = picture + both hints; hard = no picture/category/hint; all cards look identical
+    for diff in ['easy', 'hard', 'medium']:
+        styles.clear()
+        b, pg = fresh(p, ['Ana', 'Ben', 'Carl', 'Dee', 'Eli'], dict(base, timer=0, difficulty=diff, hint='cat', pic=True))
+        start(pg); seen = reveal_all(pg, 5); g = G(pg); w = g['word']
+        imp = [s for s in seen if 'IMPOSTOR' in s][0]; civ = [s for s in seen if 'IMPOSTOR' not in s][0]
+        assert len(set(styles)) == 1, 'all cards must have identical colors: %s' % set(styles)
+        if diff == 'easy':
+            assert w['cat'] in imp and w['similar'] in imp and w['cat'] in civ and g['clues']['pic'] and w['pic'], (imp, civ)
+        if diff == 'hard':
+            assert w['cat'] not in imp and w['similar'] not in imp and w['cat'] not in civ and not g['clues']['pic'], (imp, civ)
+        if diff == 'medium':
+            assert w['cat'] in imp and w['similar'] not in imp and w['cat'] in civ
+        lv = {1: 'easy', 2: 'medium', 3: 'hard'}
+        print('H  difficulty', diff, 'OK  word =', w['text'], w['pic'])
+        b.close()
+    # I: check my word shows the current speaker (no name picking) + clue idea; J: game continues with 3 players
+    b, pg = fresh(p, ['Ana', 'Ben', 'Carl', 'Dee'], dict(base, timer=0, voteStyle='quick', lastChance=False))
+    start(pg); reveal_all(pg, 4)
+    g = G(pg); cur = nm(g, g['order'][0])
+    pg.locator('.btn', has_text='Check my word').click(); pg.wait_for_timeout(150)
+    assert pg.locator('.vopt').count() == 0 and cur in pg.locator('.sheet').inner_text(); pg.screenshot(path=f'{SH}/34_checkword.png')
+    pg.locator('.sheet .btn').click()
+    pg.locator('.btn', has_text='Clue idea').click(); pg.wait_for_timeout(100); assert pg.locator('.card', has_text='Clue idea').count() == 1
+    pg.locator('.btn.big').click(); pg.wait_for_timeout(120)
+    civ = [x for x in g['players'] if x['role'] == 'civ'][0]
+    pg.locator('.vopt', has_text=civ['name']).click(); pg.locator('.sheet .btn').last.click(); pg.wait_for_timeout(1500)
+    g = G(pg); assert g['winner'] is None and len([x for x in g['players'] if x['alive']]) == 3, 'game must go on with 3 players'
+    pg.locator('.foot .btn').click(); pg.wait_for_timeout(250)
+    assert G(pg)['phase'] == 'discuss' and G(pg)['round'] == 2
+    pg.locator('.btn.big').click(); pg.wait_for_timeout(120)
+    civ2 = [x for x in G(pg)['players'] if x['role'] == 'civ' and x['alive']][0]
+    pg.locator('.vopt', has_text=civ2['name']).click(); pg.locator('.sheet .btn').last.click(); pg.wait_for_timeout(1500)
+    pg.locator('.foot .btn').click(); pg.wait_for_timeout(250)
+    g = G(pg); assert g['winner'] == 'imp' and g['reason'] == 'outnumbered'
+    print('I+J check-word / clue idea / 3-player continue OK'); b.close()
+    # K: new packs exist in setup and Tagalog language works
+    b, pg = fresh(p, ['Ana', 'Ben', 'Carl'], dict(base, timer=0), {'nomotion': True, 'lang': 'tl'})
+    pg.locator('.btn.big').click(); pg.locator('.foot .btn').click(); pg.wait_for_timeout(200)
+    assert pg.locator('.cat').count() >= 23
+    pg.screenshot(path=f'{SH}/35_setup_tl.png'); b.close()
+    print('K  23 categories, Filipino UI OK')
 print('ERRORS:', errors if errors else 'none')

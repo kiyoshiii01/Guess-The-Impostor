@@ -84,4 +84,63 @@ var CHANGELOG = [
   'Synthesized music and sound effects, 4 themes, accent colors, text size',
   'Resume an unfinished game, keep-awake, hardware back button support' ] }
 ];
+Object.assign(I18N.en, {
+ elimD:'Wrong votes remove players. Impostors win when they equal the civilians.',
+ difficulty:'Difficulty', diffEasy:'Easy', diffMed:'Medium', diffHard:'Hard',
+ diffEasyD:'Simple everyday words with pictures. The impostor gets the category and a similar word.',
+ diffMedD:'Normal words. The impostor hint follows your setting below.',
+ diffHardD:'Trickier words, no pictures, no category for civilians and no hint for the impostor.',
+ diffLocked:'The difficulty decides the impostor hint.',
+ cardOpts:'Cards', showPic:'Show a picture with the word', showPicD:'Helps kids understand the word. Hard mode never shows pictures.',
+ revealStyle:'Card reveal', revealBtn:'Hold, then tap Hide & pass', revealAuto:'Hold to flip, let go to pass',
+ revealAutoD:'Letting go hides the card and passes the phone to the next player.', holdHintAuto:'Hold to flip. Let go to pass the phone.',
+ laps:'Laps before voting', lapsD:'How many times everyone speaks before voting opens. Off = you can vote any time.',
+ lapChip:'Lap {i}/{n}', voteAfter:'Vote (lap {i}/{n})', voteEarly:'Vote early?', voteEarlyBody:'Not all laps are done yet.', lapsDone:'All laps done. Time to vote!',
+ endAt3:'Impostors win at 3 players left', endAt3D:'Off: the game goes on with 3 players. Impostors win when they equal the civilians.',
+ cancelVote:'Cancel vote', cancelVoteQ:'Cancel the vote?', cancelVoteBody:'Votes already cast will be lost. You go back to the discussion.',
+ cardOf:"{name}'s card", onlyThem:'Only {name} should look.', clueIdea:'Clue idea'
+});
+Object.assign(I18N.tl, {
+ elimD:'Natatanggal ang maling mababoto. Panalo ang impostor kapag kapantay na nila ang mga sibilyan.',
+ difficulty:'Hirap', diffEasy:'Madali', diffMed:'Katamtaman', diffHard:'Mahirap',
+ diffEasyD:'Simpleng salita na may larawan. Kategorya at katulad na salita ang hint ng impostor.',
+ diffMedD:'Normal na salita. Ang hint ng impostor ay ayon sa setting sa ibaba.',
+ diffHardD:'Mas mahirap na salita, walang larawan, walang kategorya sa sibilyan at walang hint ang impostor.',
+ diffLocked:'Ang hirap ang nagpapasya ng hint ng impostor.',
+ cardOpts:'Mga card', showPic:'Ipakita ang larawan ng salita', showPicD:'Para maintindihan ng mga bata ang salita. Walang larawan sa Mahirap.',
+ revealStyle:'Pagbubukas ng card', revealBtn:'Hawakan, tapos pindutin ang Itago at ipasa', revealAuto:'Hawakan para i-flip, bitawan para ipasa',
+ revealAutoD:'Pagbitaw, nakatago na ang card at ipapasa na ang phone sa susunod.', holdHintAuto:'Hawakan para i-flip. Bitawan para ipasa ang phone.',
+ laps:'Ikot bago bumoto', lapsD:'Ilang beses magsasalita ang lahat bago magbukas ang botohan. Wala = puwedeng bumoto anumang oras.',
+ lapChip:'Ikot {i}/{n}', voteAfter:'Bumoto (ikot {i}/{n})', voteEarly:'Maaga bang bumoto?', voteEarlyBody:'Hindi pa tapos ang lahat ng ikot.', lapsDone:'Tapos na ang mga ikot. Oras na para bumoto!',
+ endAt3:'Panalo ang impostor kapag 3 na lang', endAt3D:'Naka-off: tuloy ang laro kahit 3 na lang. Panalo ang impostor kapag kapantay na nila ang sibilyan.',
+ cancelVote:'Kanselahin ang boto', cancelVoteQ:'Kanselahin ang botohan?', cancelVoteBody:'Mawawala ang mga botong naipasok na. Babalik kayo sa talakayan.',
+ cardOf:'Card ni {name}', onlyThem:'Si {name} lang ang dapat tumingin.', clueIdea:'Ideya sa clue'
+});
+var CLUE_IDEAS = {
+ en: ['Describe it using only a color or a shape.', 'Say where you would usually find it.', 'Say who uses it, or who likes it most.', 'Give a clue about how it feels, tastes or sounds.', 'Say what you do with it.', 'Say what it is NOT.', 'Describe its size: bigger or smaller than a chair?', 'Say a memory you have about it.', 'Give a clue a kid would understand.', 'Say when it is used: morning, night or special days?', 'Say what usually goes together with it.', 'Is it expensive or cheap? Say a hint.'],
+ tl: ['Ilarawan ito gamit lang ang kulay o hugis.', 'Sabihin kung saan ito madalas makita.', 'Sabihin kung sino ang gumagamit o nagkakagusto rito.', 'Magbigay ng clue sa pakiramdam, lasa o tunog nito.', 'Sabihin kung ano ang ginagawa mo rito.', 'Sabihin kung ano ang HINDI ito.', 'Ilarawan ang laki: mas malaki ba o mas maliit sa upuan?', 'Magkuwento ng alaala mo tungkol dito.', 'Magbigay ng clue na maiintindihan ng bata.', 'Kailan ito ginagamit: umaga, gabi o espesyal na araw?', 'Ano ang madalas na kasama nito?', 'Mahal ba o mura? Magbigay ng hint.']
+};
+// replace help texts that changed + add new sections
+HELP.en[5] = ['Elimination', 'A wrong vote removes an innocent player and the game continues, even down to 3 players. Impostors win when they equal the civilians (you can also turn on "win at 3 players left"). Civilians win when every impostor is caught.'];
+HELP.tl[5] = ['Elimination', 'Natatanggal ang inosenteng naboto at tuloy ang laro, kahit 3 na lang ang natira. Panalo ang impostor kapag kapantay na nila ang sibilyan (puwede ring i-on ang "panalo sa 3 na lang"). Panalo ang sibilyan kapag nahuli lahat ng impostor.'];
+HELP.en.splice(7, 0, ['Difficulty', 'Easy: simple words with pictures; the impostor sees the category and a similar word. Medium: normal words. Hard: trickier words, no pictures, no category for civilians, and the impostor gets no hint.'],
+  ['Laps and voting', 'In setup you can choose how many laps everyone must speak before voting opens. Off lets you vote any time. You can cancel a vote and go back to the discussion.'],
+  ['Passing the phone', 'Choose how cards work: hold the card and tap Hide & pass, or hold to flip and simply let go to pass the phone. All cards look the same, so nobody can tell who the impostor is.']);
+HELP.tl.splice(7, 0, ['Hirap', 'Madali: simpleng salita na may larawan; kategorya at katulad na salita ang hint ng impostor. Katamtaman: normal na salita. Mahirap: mas mahirap na salita, walang larawan, walang kategorya sa sibilyan at walang hint ang impostor.'],
+  ['Ikot at botohan', 'Sa setup, piliin kung ilang ikot magsasalita ang lahat bago magbukas ang botohan. Wala = puwedeng bumoto anumang oras. Puwede mong kanselahin ang botohan at bumalik sa talakayan.'],
+  ['Pagpasa ng phone', 'Piliin kung paano ang card: hawakan at pindutin ang Itago at ipasa, o hawakan para i-flip at bitawan lang para ipasa ang phone. Pareho ang itsura ng lahat ng card kaya walang makakahula kung sino ang impostor.']);
+CHANGELOG.unshift({ v: '1.1.0', items: [
+  'New app icon and picture on the home screen',
+  'Easy / Medium / Hard difficulty (pool of words, clues for civilians and the impostor)',
+  'Pictures next to words so kids can understand them (can be turned off)',
+  '7 new word packs: Easy Words, Tagalog Words, Philippine Places, Events & Celebrations, Pinoy Things & Culture, Pinoy Games & Toys, Music. Now 1,150+ words',
+  'Laps before voting (Off, 1 to 5)',
+  'The game now continues with 3 players left. Optional "impostors win at 3 left" toggle',
+  'Choose card reveal: Hold then Hide & pass, or Hold to flip and release to pass',
+  'Impostor card no longer looks different from other cards',
+  'You can cancel a vote at any time',
+  'Check my word now shows the card of the player whose turn it is',
+  'Clue ideas button for the discussion',
+  'Bug fixes: voting opened under open pop-ups, timer on resume, cleaner card flip' ] });
+
 if (typeof module !== 'undefined') module.exports = { I18N: I18N, HELP: HELP };

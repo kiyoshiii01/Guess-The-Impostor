@@ -25,7 +25,8 @@ var LS = {
 var DEF_SET = { lang: 'en', theme: 'neon', accent: null, avatarPack: 'animals', shape: 'circle', cardStyle: 'glass', textSize: 'm', nomotion: false,
   bgm: true, bgmVol: 0.5, track: 'sneaky', sfx: true, sfxVol: 0.8, vib: true };
 var DEF_CFG = { cats: ['food'], mode: 'elim', modeUser: false, impostors: 1, impAuto: true, hideCount: false, impKnow: false, hint: 'cat',
-  undercover: false, timer: 3, autoVote: true, voteStyle: 'secret', lastChance: true };
+  undercover: false, timer: 3, autoVote: true, voteStyle: 'secret', lastChance: true,
+  difficulty: 'medium', pic: true, turnRounds: 0, revealStyle: 'button', endAt3: false };
 var S = Object.assign({}, DEF_SET, LS.get('settings', {}));
 var cfg = Object.assign({}, DEF_CFG, LS.get('cfg', {}));
 var players = LS.get('players', []);
@@ -116,6 +117,7 @@ var GAME_SCREENS = { reveal: 1, game: 1, vote: 1, result: 1, guess: 1 };
 function goBack() {
   if (modalOpen()) { closeModal(); return; }
   var n = cur().name;
+  if (n === 'vote') { askCancelVote(); return; }
   if (GAME_SCREENS[n]) { confirmBox({ title: t('leaveGame'), body: t('leaveBody'), yes: t('leave'), no: t('stay'), danger: true, onYes: leaveGame }); return; }
   if (n === 'end') { reset('home'); return; }
   if (n === 'home') {
@@ -141,9 +143,11 @@ function buildPool(ids) {
   var pool = [];
   allCats().forEach(function (c) {
     if (ids.indexOf(c.id) < 0) return;
-    c.words.forEach(function (w, i) {
-      if (c.builtin) pool.push({ id: w.id, text: S.lang === 'tl' && w.tl ? w.tl : w.en, similar: S.lang === 'tl' && w.tl ? (w.simTl || w.sim) : w.sim, cat: catName(c) });
-      else pool.push({ id: c.id + ':' + w.w.toLowerCase(), text: w.w, similar: w.s || '', cat: catName(c) });
+    c.words.forEach(function (w) {
+      if (c.builtin) {
+        var sm = c.meta && c.meta[w.sim.toLowerCase()], tl = S.lang === 'tl' && w.tl;
+        pool.push({ id: w.id, text: tl ? w.tl : w.en, similar: tl ? (w.simTl || w.sim) : w.sim, cat: catName(c), pic: w.pic || '', simPic: sm ? sm.pic : '', lv: w.lv || 2 });
+      } else pool.push({ id: c.id + ':' + w.w.toLowerCase(), text: w.w, similar: w.s || '', cat: catName(c), pic: '', simPic: '', lv: 2 });
     });
   });
   return pool;
@@ -155,15 +159,15 @@ function startGame(again) {
   var src = again ? G.players : players;
   var ps = src.map(function (p, i) { return { id: again ? p.id : 'p' + i, name: p.name, emoji: p.emoji, color: p.color }; });
   cfg.cats = cfg.cats.filter(function (id) { return allCats().some(function (c) { return c.id === id; }); });
-  var pool = buildPool(cfg.cats);
+  var pool = E.levelFilter(buildPool(cfg.cats), cfg.difficulty);
+  if (src.length < 3) return false;
   if (!pool.length) { toast(t('catNeed')); return false; }
   var r = E.pickWord(pool, recentWords); recentWords = r.recent;
   var w = r.word;
-  var gcfg = JSON.parse(JSON.stringify(cfg));
-  gcfg.undercover = cfg.undercover && !!w.similar;
-  if (gcfg.hint === 'sim' && !w.similar) gcfg.hint = 'cat';
-  G = E.newGame(gcfg, ps, { id: w.id, text: w.text, similar: w.similar, cat: w.cat });
-  G.timer = null; G.vote = null; G.lastResult = null;
+  var gcfg = JSON.parse(JSON.stringify(cfg)), cl = E.clues(cfg, w);
+  gcfg.undercover = cl.undercover; gcfg.hint = cl.hint;
+  G = E.newGame(gcfg, ps, { id: w.id, text: w.text, similar: w.similar, cat: w.cat, pic: w.pic, simPic: w.simPic });
+  G.clues = cl; G.timer = null; G.vote = null; G.lastResult = null;
   revStage = 'pass'; persist(); saveGame(); keepAwake(true);
   reset('reveal'); return true;
 }
@@ -188,10 +192,16 @@ function tick() {
   }
 }
 function openVote() {
-  pauseTimer(); G.phase = 'vote'; voteStage = 'pass'; voteSel = null;
+  closeModal(); pauseTimer(); G.phase = 'vote'; voteStage = 'pass'; voteSel = null;
   var cands = E.aliveOrder(G);
   G.vote = G.cfg.voteStyle === 'secret' ? { ballots: {}, voters: cands.slice(), idx: 0, cands: cands, revote: false } : { quick: true, cands: cands };
   saveGame(); sfx('vote'); reset2('vote');
+}
+function cancelVote() { closeModal(); G.vote = null; G.phase = 'discuss'; voteStage = 'pass'; voteSel = null; resumeTimer(); saveGame(); reset2('game'); }
+function askCancelVote() {
+  var V = G.vote;
+  if (V && !V.quick && (V.idx > 0 || V.revote)) confirmBox({ title: t('cancelVoteQ'), body: t('cancelVoteBody'), danger: true, yes: t('cancelVote'), no: t('stay'), onYes: cancelVote });
+  else cancelVote();
 }
 function reset2(name) { nav = nav.filter(function (n) { return !GAME_SCREENS[n.name]; }); if (!nav.length) nav = [{ name: 'home' }]; go(name); }
 function finishSecret() {
@@ -227,28 +237,31 @@ function recordScores() {
 }
 
 // ---------- hold-to-reveal card
-function holdCard(face, cls, onOpen) {
-  var c = h('div', { class: 'holdcard ' + (cls || '') },
-    h('div', { class: 'cover' }, h('b', {}, '🙈'), t('holdReveal'), h('span', { class: 'muted' }, t('holdHint'))),
-    h('div', { class: 'face' }, face));
+function holdCard(face, cls, onOpen, onClose, hintText) {
+  var c = h('div', { class: 'holdcard ' + (cls || '') }, h('div', { class: 'inner' },
+    h('div', { class: 'side cover' }, h('b', {}, '🙈'), t('holdReveal'), h('span', { class: 'muted' }, hintText || t('holdHint'))),
+    h('div', { class: 'side face' }, face)));
   var open = false;
   function o() { if (open) return; open = true; c.classList.add('open'); sfx('reveal'); vib(25); if (onOpen) onOpen(); }
-  function x() { if (!open) return; open = false; c.classList.remove('open'); sfx('hide'); }
+  function x() { if (!open) return; open = false; c.classList.remove('open'); sfx('hide'); if (onClose) onClose(); }
   c.addEventListener('pointerdown', function (e) { try { c.setPointerCapture(e.pointerId); } catch (er) {} o(); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { c.addEventListener(ev, x); });
   c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   return c;
 }
+// Both kinds of card use the same colors and layout, so nobody can tell the impostor from a glance.
 function cardFor(p) {
-  var w = G.word, imp = p.role === 'imp';
-  if (imp && !G.cfg.undercover) {
+  var w = G.word, imp = p.role === 'imp', cl = G.clues || E.clues(G.cfg, w);
+  if (imp && !cl.undercover) {
     var partners = G.cfg.impKnow ? G.players.filter(function (q) { return q.role === 'imp' && q.id !== p.id; }).map(function (q) { return q.name; }) : [];
-    return { cls: 'imp', face: [h('div', { style: 'font-size:3.6rem' }, '🕵️'), h('div', { class: 'word' }, t('youAreImp')),
-      G.cfg.hint === 'cat' ? h('div', {}, h('div', { class: 'muted' }, t('catHint')), h('b', {}, w.cat)) : null,
-      G.cfg.hint === 'sim' ? h('div', {}, h('div', { class: 'muted' }, t('similarHint')), h('b', {}, w.similar)) : null,
+    return { face: [h('div', { class: 'pic' }, '🕵️'), h('div', { class: 'word' }, t('youAreImp')),
+      (cl.hint === 'cat' || cl.hint === 'both') ? h('div', {}, h('div', { class: 'muted' }, t('catHint')), h('b', {}, w.cat)) : null,
+      (cl.hint === 'sim' || cl.hint === 'both') ? h('div', {}, h('div', { class: 'muted' }, t('similarHint')), h('b', {}, w.similar)) : null,
       partners.length ? h('div', { class: 'muted' }, t('partners', { names: partners.join(', ') })) : null] };
   }
-  return { cls: '', face: [h('div', { class: 'muted' }, t('yourWord')), h('div', { class: 'word' }, imp ? w.similar : w.text), h('div', { class: 'muted' }, t('category') + ': ' + w.cat)] };
+  var pic = imp ? w.simPic : w.pic;
+  return { face: [cl.pic && pic ? h('div', { class: 'pic' }, pic) : null, h('div', { class: 'muted' }, t('yourWord')), h('div', { class: 'word' }, imp ? w.similar : w.text),
+    cl.showCat ? h('div', { class: 'muted' }, t('category') + ': ' + w.cat) : null] };
 }
 
 // ---------- SCREENS
@@ -259,13 +272,13 @@ SCREENS.home = function () {
   if (canResume) stack.appendChild(btn([t('resume'), h('div', { class: 'muted', style: 'color:inherit;opacity:.75;font-weight:700' }, t('resumeSub', { r: saved.round, n: saved.players.length }))], 'good', function () { resumeGame(saved); }));
   stack.appendChild(btn(t('play'), canResume ? 'alt' : 'big', function () { if (canResume) confirmBox({ title: t('play'), body: t('leaveBody'), onYes: function () { go('players'); } }); else go('players'); }));
   return h('div', { class: 'screen home' },
-    h('div', { html: Mascot.svg({ size: 190 }) }), h('h1', { html: 'GUESS THE <span>IMPOSTOR</span>' }), h('div', { class: 'muted' }, t('tagline')), stack,
+    h('img', { src: 'icon.jpg', class: 'hero', alt: '' }), h('h1', { html: 'GUESS THE <span>IMPOSTOR</span>' }), h('div', { class: 'muted' }, t('tagline')), stack,
     h('div', { class: 'homebar' }, ibtn('⚙️', function () { go('settings'); }, t('settings')), ibtn('❓', function () { go('help'); }, t('help')), ibtn('📚', function () { go('packs'); }, t('words')),
       ibtn('🏆', function () { go('scores'); }, t('scoreboard')), ibtn('✨', function () { go('whatsnew'); }, t('whatsnew'))),
     h('div', { class: 'vtag' }, 'v' + APP_VERSION));
 };
 function resumeGame(saved) {
-  G = saved; revStage = 'pass'; voteStage = 'pass'; keepAwake(true);
+  G = saved; pauseTimer(); revStage = 'pass'; voteStage = 'pass'; keepAwake(true);
   var m = { reveal: 'reveal', discuss: 'game', vote: 'vote', result: 'result', guess: 'guess', over: 'end' };
   nav = [{ name: 'home' }, { name: m[G.phase] || 'game' }]; render();
 }
@@ -337,22 +350,29 @@ SCREENS.setup = function () {
     h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('h2', {}, t('categories')), h('div', { class: 'row' },
       h('button', { class: 'chip', onclick: function () { cfg.cats = cats.map(function (c) { return c.id; }); persist(); render(); } }, t('selectAll')),
       h('button', { class: 'chip', onclick: function () { cfg.cats = []; persist(); render(); } }, t('selectNone')))), grid),
+    h('div', { class: 'card' }, h('h2', {}, t('difficulty')), seg([['easy', t('diffEasy')], ['medium', t('diffMed')], ['hard', t('diffHard')]], cfg.difficulty, function (v) { upd('difficulty', v); }),
+      h('p', { class: 'muted' }, t({ easy: 'diffEasyD', medium: 'diffMedD', hard: 'diffHardD' }[cfg.difficulty]))),
     h('div', { class: 'card' }, h('h2', {}, t('mode')),
       seg([['sudden', t('sudden')], ['elim', t('elim')]], cfg.mode, function (v) { cfg.modeUser = true; upd('mode', v); }),
       h('p', { class: 'muted' }, cfg.mode === 'sudden' ? t('suddenD') : t('elimD')),
       n >= 5 && cfg.mode === 'sudden' ? h('span', { class: 'badge' }, t('recommendedFor5') + ': ' + t('elim')) : null,
-      n < 5 && cfg.mode === 'elim' ? h('div', { class: 'muted' }, t('smallNote')) : null),
+      cfg.mode === 'elim' ? toggle(t('endAt3'), t('endAt3D'), cfg.endAt3, function (v) { upd('endAt3', v); }) : null),
     h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('h2', {}, t('impostors')), h('button', { class: 'badge', style: 'border:0', onclick: function () { cfg.impAuto = true; persist(); render(); } }, t('recommendedN', { n: E.recommended(n) }))),
       h('div', { class: 'stepper', style: 'justify-content:center' }, ibtn('−', function () { cfg.impAuto = false; upd('impostors', E.clampImpostors(cfg.impostors - 1, n)); }), h('b', {}, cfg.impostors), ibtn('+', function () { cfg.impAuto = false; upd('impostors', E.clampImpostors(cfg.impostors + 1, n)); })),
       toggle(t('hideCount'), null, cfg.hideCount, function (v) { upd('hideCount', v); }),
       toggle(t('impKnow'), null, cfg.impKnow, function (v) { upd('impKnow', v); })),
     h('div', { class: 'card' }, h('h2', {}, t('hint')),
-      cfg.undercover ? h('div', { class: 'muted' }, t('undercoverD')) : seg([['off', t('hintOff')], ['cat', t('hintCat')], ['sim', t('hintSim')]], cfg.hint, function (v) { upd('hint', v); }),
+      cfg.undercover || cfg.difficulty !== 'medium' ? h('div', { class: 'muted' }, cfg.undercover ? t('undercoverD') : t('diffLocked')) : seg([['off', t('hintOff')], ['cat', t('hintCat')], ['sim', t('hintSim')]], cfg.hint, function (v) { upd('hint', v); }),
       toggle(t('undercover'), t('undercoverD'), cfg.undercover, function (v) { upd('undercover', v); })),
     h('div', { class: 'card' }, h('h2', {}, t('timer')),
       h('div', { class: 'wrap' }, tOpts.map(function (o) { return h('button', { class: 'chip' + (cfg.timer === o[0] ? ' on' : ''), onclick: function () { upd('timer', o[0]); } }, o[0] === 0 ? o[1] : t('min', { n: o[1] })); }),
         h('button', { class: 'chip' + (customT ? ' on' : ''), onclick: function () { promptBox({ title: t('customMin'), number: true, value: customT ? cfg.timer : '', onOk: function (v) { var m = Math.max(1, Math.min(30, parseInt(v, 10) || 0)); if (m) upd('timer', m); } }); } }, customT ? t('min', { n: cfg.timer }) : t('custom'))),
       cfg.timer ? toggle(t('autoVote'), null, cfg.autoVote, function (v) { upd('autoVote', v); }) : null),
+    h('div', { class: 'card' }, h('h2', {}, t('laps')), h('div', { class: 'wrap' }, [0, 1, 2, 3, 4, 5].map(function (n) { return h('button', { class: 'chip' + (cfg.turnRounds === n ? ' on' : ''), onclick: function () { upd('turnRounds', n); } }, n === 0 ? t('off') : String(n)); })),
+      h('p', { class: 'muted' }, t('lapsD'))),
+    h('div', { class: 'card' }, h('h2', {}, t('cardOpts')), toggle(t('showPic'), t('showPicD'), cfg.pic, function (v) { upd('pic', v); }),
+      h('div', { class: 'muted', style: 'margin:.6rem 0 .3rem' }, t('revealStyle')), seg([['button', t('revealBtn')], ['auto', t('revealAuto')]], cfg.revealStyle, function (v) { upd('revealStyle', v); }),
+      h('p', { class: 'muted' }, cfg.revealStyle === 'auto' ? t('revealAutoD') : t('holdHint'))),
     h('div', { class: 'card' }, h('h2', {}, t('voteStyle')), seg([['secret', t('secret')], ['quick', t('quick')]], cfg.voteStyle, function (v) { upd('voteStyle', v); }),
       h('p', { class: 'muted' }, cfg.voteStyle === 'secret' ? t('secretD') : t('quickD')),
       toggle(t('lastChance'), t('lastChanceD'), cfg.lastChance, function (v) { upd('lastChance', v); })));
@@ -367,15 +387,25 @@ SCREENS.reveal = function () {
     return h('div', { class: 'screen' }, h('div', { class: 'center' }, h('div', { class: 'muted' }, (G.revealIdx + 1) + ' / ' + G.order.length), avatar(p, 'lg pop'), h('div', {}, t('passTo')), h('div', { class: 'big-name' }, p.name)),
       h('div', { class: 'foot' }, btn(t('imReady', { name: p.name }), '', function () { revStage = 'hold'; revealed = false; render(); })));
   }
-  var c = cardFor(p), done = h('button', { class: 'btn good', disabled: true, onclick: function () { sfx('tap'); G.revealIdx++; revStage = 'pass'; if (G.revealIdx >= G.order.length) { toast(t('allSet')); startDiscussion(); } else { saveGame(); render(); } } }, last ? t('lastReveal') : t('hideAndPass'));
-  var card = holdCard(c.face, c.cls, function () { done.disabled = false; });
-  return h('div', { class: 'screen' }, h('div', { class: 'center' }, h('div', { class: 'row' }, avatar(p), h('b', { style: 'font-size:1.3rem' }, p.name)), card), h('div', { class: 'foot' }, done));
+  var auto = G.cfg.revealStyle === 'auto', moved = false;
+  function advance() {
+    if (moved) return; moved = true; G.revealIdx++; revStage = 'pass';
+    if (G.revealIdx >= G.order.length) { toast(t('allSet')); startDiscussion(); } else { saveGame(); render(); }
+  }
+  var c = cardFor(p), done = auto ? null : h('button', { class: 'btn good', disabled: true, onclick: function () { sfx('tap'); advance(); } }, last ? t('lastReveal') : t('hideAndPass'));
+  var card = holdCard(c.face, c.cls, function () { if (done) done.disabled = false; }, auto ? function () { setTimeout(advance, 260); } : null, auto ? t('holdHintAuto') : null);
+  return h('div', { class: 'screen' }, h('div', { class: 'center' }, h('div', { class: 'row' }, avatar(p), h('b', { style: 'font-size:1.3rem' }, p.name)), card),
+    h('div', { class: 'foot' }, done || h('div', { class: 'muted', style: 'text-align:center;width:100%' }, last ? t('lastReveal') : t('hideAndPass'))));
 };
 
 // game
+var idea = '';
 SCREENS.game = function () {
   var cur_ = E.currentSpeaker(G), nxt = E.nextSpeaker(G), T = G.timer, aliveN = E.alive(G).length, impN = E.aliveBy(G, 'imp').length;
-  var voteBtn = btn('🗳️ ' + t('vote'), 'big', openVote);
+  var N = G.cfg.turnRounds || 0, lap = Math.min((G.cycles || 0) + 1, N);
+  var voteBtn = (N > 0 && !E.lapsDone(G))
+    ? btn('🗳️ ' + t('voteAfter', { i: lap, n: N }), 'alt big', function () { confirmBox({ title: t('voteEarly'), body: t('voteEarlyBody'), onYes: openVote }); })
+    : btn('🗳️ ' + t('vote'), 'big', openVote);
   var timer = null;
   if (T) {
     var rem = T.running ? Math.max(0, Math.ceil((T.endAt - Date.now()) / 1000)) : T.remaining;
@@ -383,20 +413,26 @@ SCREENS.game = function () {
       h('div', { class: 'row', style: 'justify-content:center;margin:.4rem 0' }, T.running ? btn('⏸ ' + t('pause'), 'alt sm', function () { pauseTimer(); saveGame(); render(); }) : (T.remaining > 0 ? btn('▶ ' + t('resumeT'), 'alt sm', function () { resumeTimer(); render(); }) : h('b', {}, t('timeUp')))));
   }
   var body = h('div', { class: 'scroll' },
-    h('div', { class: 'row sp' }, h('span', { class: 'chip on' }, t('round', { n: G.round })), h('span', { class: 'muted' }, t('alive', { n: aliveN }) + (G.cfg.hideCount ? '' : ' · ' + t('impLeft', { n: impN })))),
+    h('div', { class: 'row sp' }, h('div', { class: 'row' }, h('span', { class: 'chip on' }, t('round', { n: G.round })), N > 0 ? h('span', { class: 'chip' }, t('lapChip', { i: lap, n: N })) : null),
+      h('span', { class: 'muted' }, t('alive', { n: aliveN }) + (G.cfg.hideCount ? '' : ' · ' + t('impLeft', { n: impN })))),
     timer, h('div', { style: 'margin:.7rem 0;display:flex' }, voteBtn),
-    h('div', { class: 'card pop', key: cur_.id }, h('div', { class: 'muted' }, G.turn === 0 ? t('firstUp') : t('nowSpeaking')),
+    h('div', { class: 'card pop' }, h('div', { class: 'muted' }, G.turn === 0 && !(G.cycles > 0) ? t('firstUp') : t('nowSpeaking')),
       h('div', { class: 'speaker' }, avatar(cur_, 'lg'), h('div', { class: 'grow' }, h('div', { class: 'nm' }, cur_.name), h('div', { class: 'muted' }, t('nextUp', { name: nxt.name })))),
-      h('div', { style: 'margin-top:.8rem;display:flex' }, btn(t('nextTurn') + ' ▶', 'alt', function () { E.advanceTurn(G); saveGame(); render(); }))),
+      h('div', { style: 'margin-top:.8rem;display:flex' }, btn(t('nextTurn') + ' ▶', 'alt', function () {
+        E.advanceTurn(G); idea = ''; saveGame();
+        if (N > 0 && G.turn === 0 && E.lapsDone(G)) { toast(t('lapsDone')); openVote(); } else render();
+      }))),
+    idea ? h('div', { class: 'card pop' }, h('div', { class: 'muted' }, '💡 ' + t('clueIdea')), h('b', {}, idea)) : null,
     h('div', { class: 'pstrip' }, G.order.map(function (id) { var p = E.byId(G, id); return h('div', { class: 'pc' + (p.id === cur_.id ? ' cur' : '') }, avatar(p), h('span', {}, p.name)); })),
-    h('div', { style: 'margin-top:.6rem' }, btn('👀 ' + t('checkWord'), 'alt sm', checkWord)));
+    h('div', { class: 'row', style: 'margin-top:.6rem;flex-wrap:wrap' }, btn('👀 ' + t('checkWord'), 'alt sm', checkWord),
+      btn('💡 ' + t('clueIdea'), 'alt sm', function () { var L = CLUE_IDEAS[S.lang] || CLUE_IDEAS.en; idea = L[Math.floor(Math.random() * L.length)]; render(); })));
   return h('div', { class: 'screen' }, top(t('app'), goBack), body);
 };
+// shows the card of the player whose turn it is (no name picking)
 function checkWord() {
-  var list = h('div', { class: 'vlist' }, E.alive(G).map(function (p) {
-    return h('div', { class: 'vopt', onclick: function () { var c = cardFor(p); showModal([h('div', { class: 'center', style: 'padding:0' }, h('div', { class: 'row' }, avatar(p), h('b', {}, p.name)), holdCard(c.face, c.cls)), h('div', { class: 'foot' }, btn(t('close'), 'alt', closeModal))]); } }, avatar(p), p.name);
-  }));
-  showModal([h('h3', {}, t('whoAreYou')), list, h('div', { class: 'foot' }, btn(t('close'), 'alt', closeModal))]);
+  var p = E.currentSpeaker(G), c = cardFor(p);
+  showModal([h('h3', {}, t('cardOf', { name: p.name })), h('p', {}, t('onlyThem', { name: p.name })),
+    h('div', { class: 'center', style: 'padding:0' }, h('div', { class: 'row' }, avatar(p), h('b', {}, p.name)), holdCard(c.face, c.cls)), h('div', { class: 'foot' }, btn(t('close'), 'alt', closeModal))]);
 }
 
 // voting
@@ -405,23 +441,23 @@ SCREENS.vote = function () {
   if (V.quick) {
     return h('div', { class: 'screen' }, top(t('voting'), goBack), h('div', { class: 'scroll' }, h('p', { class: 'muted' }, t('quickAsk')),
       h('div', { class: 'vlist' }, V.cands.map(function (id) { var p = E.byId(G, id); return h('div', { class: 'vopt', onclick: function () { sfx('tap'); confirmBox({ title: t('confirmAccuse', { name: p.name }), onYes: function () { applyElimination(id, { style: 'quick' }, null); } }); } }, avatar(p, 'lg'), p.name); }))),
-      h('div', { class: 'foot' }, btn(t('back'), 'alt', function () { G.phase = 'discuss'; resumeTimer(); saveGame(); reset2('game'); })));
+      h('div', { class: 'foot' }, btn(t('cancelVote'), 'alt', cancelVote)));
   }
   if (voteStage === 'tie') {
     var names = V.cands.map(function (id) { return E.byId(G, id).name; }).join(', ');
     return h('div', { class: 'screen' }, h('div', { class: 'center' }, h('div', { style: 'font-size:4rem' }, '⚖️'), h('div', { class: 'banner' }, t('revote', { names: names }))),
-      h('div', { class: 'foot' }, btn(t('next'), '', function () { voteStage = 'pass'; render(); })));
+      h('div', { class: 'foot' }, btn(t('cancelVote'), 'alt', askCancelVote), btn(t('next'), '', function () { voteStage = 'pass'; render(); })));
   }
   var voter = E.byId(G, V.voters[V.idx]);
   if (voteStage === 'pass') {
     return h('div', { class: 'screen' }, h('div', { class: 'center' }, h('div', { class: 'muted' }, t('voteOf', { i: V.idx + 1, n: V.voters.length })), avatar(voter, 'lg pop'), h('div', {}, t('passTo')), h('div', { class: 'big-name' }, voter.name)),
-      h('div', { class: 'foot' }, btn(t('imReady', { name: voter.name }), '', function () { voteStage = 'pick'; voteSel = null; render(); })));
+      h('div', { class: 'foot' }, btn(t('cancelVote'), 'alt', askCancelVote), btn(t('imReady', { name: voter.name }), '', function () { voteStage = 'pick'; voteSel = null; render(); })));
   }
   var opts = V.cands.filter(function (id) { return id !== voter.id; });
   var lock = h('button', { class: 'btn', disabled: !voteSel, onclick: function () { sfx('vote'); V.ballots[voter.id] = voteSel; V.idx++; voteSel = null; voteStage = 'pass'; saveGame(); if (V.idx >= V.voters.length) finishSecret(); else render(); } }, t('lockVote'));
   return h('div', { class: 'screen' }, h('div', { class: 'top' }, h('h1', {}, t('voteFor', { name: voter.name }))),
     h('div', { class: 'scroll' }, h('div', { class: 'vlist' }, opts.map(function (id) { var p = E.byId(G, id); return h('div', { class: 'vopt' + (voteSel === id ? ' on' : ''), onclick: function () { sfx('tap'); voteSel = id; render(); } }, avatar(p, 'lg'), p.name); }))),
-    h('div', { class: 'foot' }, lock));
+    h('div', { class: 'foot' }, btn('✕', 'alt', askCancelVote, { 'aria-label': t('cancelVote'), style: 'flex:none;width:4.2rem' }), lock));
 };
 
 // vote result
@@ -468,7 +504,7 @@ SCREENS.end = function () {
   var pts = G.players.slice().sort(function (a, b) { return (G.pts[b.id] || 0) - (G.pts[a.id] || 0); });
   var body = h('div', { class: 'scroll' },
     h('div', { class: 'banner ' + G.winner + ' pop' }, civ ? t('civWin') : t('impWin')), h('p', { class: 'muted', style: 'text-align:center' }, t('rsn_' + G.reason)),
-    h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('div', {}, h('div', { class: 'muted' }, t('theWord')), h('b', { style: 'font-size:1.6rem' }, G.word.text)), h('div', { style: 'text-align:right' }, h('div', { class: 'muted' }, t('similarWord')), h('b', {}, G.word.similar || '—')))),
+    h('div', { class: 'card' }, h('div', { class: 'row sp' }, h('div', {}, h('div', { class: 'muted' }, t('theWord')), h('b', { style: 'font-size:1.6rem' }, (G.word.pic ? G.word.pic + ' ' : '') + G.word.text)), h('div', { style: 'text-align:right' }, h('div', { class: 'muted' }, t('similarWord')), h('b', {}, G.word.similar || '—')))),
     h('div', { class: 'card' }, h('h2', {}, t('theImpostors')), h('div', { class: 'wrap' }, imps.map(function (p) { return h('div', { class: 'row chip' }, avatar(p), p.name + (p.alive ? '' : ' ✗')); }))),
     h('div', { class: 'card' }, h('h2', {}, t('pointsEarned')), pts.map(function (p) { return h('div', { class: 'score' }, avatar(p), h('div', { class: 'grow' }, p.name, p.role === 'imp' ? ' 🕵️' : ''), h('span', { class: 'plus' }, '+' + (G.pts[p.id] || 0))); })),
     h('div', { class: 'card' }, h('h2', {}, t('whoVoted')), hist.length ? hist : '—'));
@@ -591,7 +627,7 @@ function startTickLoop() { stopTick(); tickId = setInterval(tick, 250); }
 // ---------- boot
 function boot() {
   applySettings();
-  $('#splashMascot').innerHTML = Mascot.svg({ size: 150 });
+  $('#splashMascot').innerHTML = '<img src="icon.jpg" alt="">';
   render();
   setTimeout(function () { $('#splash').classList.add('out'); setTimeout(function () { var s = $('#splash'); if (s) s.remove(); }, 450); }, 1150);
   var started = false;

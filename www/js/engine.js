@@ -27,7 +27,7 @@ var Engine = (function () {
     return {
       v: 1, cfg: JSON.parse(JSON.stringify(cfg)), players: ps,
       order: shuffle(ps.map(function (p) { return p.id; }), rng), // randomized ONCE per game
-      turn: 0, round: 1, word: word, phase: 'reveal', revealIdx: 0,
+      turn: 0, cycles: 0, round: 1, word: word, phase: 'reveal', revealIdx: 0,
       history: [], pendingGuess: null, winner: null, reason: null, scored: false
     };
   }
@@ -38,14 +38,19 @@ var Engine = (function () {
   function aliveOrder(g) { return g.order.filter(function (id) { return byId(g, id).alive; }); }
 
   // ---- turn order (same order every round, skipping eliminated players)
-  function startRoundTurns(g) { g.turn = 0; }
+  function startRoundTurns(g) { g.turn = 0; g.cycles = 0; }
   function currentSpeaker(g) {
     var o = aliveOrder(g); return o.length ? byId(g, o[g.turn % o.length]) : null;
   }
   function nextSpeaker(g) {
     var o = aliveOrder(g); return o.length ? byId(g, o[(g.turn + 1) % o.length]) : null;
   }
-  function advanceTurn(g) { var o = aliveOrder(g); if (o.length) g.turn = (g.turn + 1) % o.length; return currentSpeaker(g); }
+  function advanceTurn(g) {
+    var o = aliveOrder(g);
+    if (o.length) { g.turn = (g.turn + 1) % o.length; if (g.turn === 0) g.cycles = (g.cycles || 0) + 1; } // a full lap is done
+    return currentSpeaker(g);
+  }
+  function lapsDone(g) { var n = g.cfg.turnRounds || 0; return n > 0 && (g.cycles || 0) >= n; }
 
   // ---- voting
   // ballots: {voterId: targetId}. candidates: optional list of allowed target ids.
@@ -99,7 +104,7 @@ var Engine = (function () {
     }
     if (imp === 0) return finish(g, 'civ', 'all_caught');
     if (imp >= civ) return finish(g, 'imp', 'outnumbered');
-    if (n <= 3) return finish(g, 'imp', 'three_left');
+    if (g.cfg.endAt3 && n <= 3) return finish(g, 'imp', 'three_left'); // optional: off by default, the game may go on with 3 players
     return null;
   }
 
@@ -138,7 +143,24 @@ var Engine = (function () {
     return { word: w, recent: r };
   }
 
-  return { recommended: recommended, maxImpostors: maxImpostors, clampImpostors: clampImpostors, cleanName: cleanName,
+  // ---- difficulty. pool: [{lv:1|2|3,...}]. easy=lv1, medium=lv1-2, hard=lv2-3; widens if too few words.
+  function levelFilter(pool, diff) {
+    var rules = { easy: function (w) { return w.lv === 1; }, medium: function (w) { return w.lv <= 2; }, hard: function (w) { return w.lv >= 2; } };
+    var f = rules[diff] || rules.medium, a = pool.filter(f);
+    if (a.length >= 8) return a;
+    a = pool.filter(rules.medium); if (a.length >= 8) return a;
+    return pool;
+  }
+  // What each kind of player gets to see. w: {pic, simPic, similar}
+  function clues(cfg, w) {
+    var d = cfg.difficulty || 'medium', under = !!(cfg.undercover && w.similar);
+    var hint = d === 'hard' ? 'off' : d === 'easy' ? (w.similar ? 'both' : 'cat') : (cfg.hint === 'sim' && !w.similar ? 'cat' : (cfg.hint || 'off'));
+    var pic = d !== 'hard' && cfg.pic !== false && !!w.pic;
+    if (under) { hint = 'off'; if (!w.simPic) pic = false; }   // undercover: the impostor must not notice anything different
+    return { hint: hint, showCat: d !== 'hard', pic: pic, undercover: under, difficulty: d };
+  }
+
+  return { levelFilter: levelFilter, clues: clues, lapsDone: lapsDone, recommended: recommended, maxImpostors: maxImpostors, clampImpostors: clampImpostors, cleanName: cleanName,
     hasName: hasName, shuffle: shuffle, newGame: newGame, byId: byId, alive: alive, aliveBy: aliveBy, aliveOrder: aliveOrder,
     currentSpeaker: currentSpeaker, nextSpeaker: nextSpeaker, advanceTurn: advanceTurn, startRoundTurns: startRoundTurns,
     tally: tally, eliminate: eliminate, noElimination: noElimination, resolveGuess: resolveGuess, checkEnd: checkEnd,

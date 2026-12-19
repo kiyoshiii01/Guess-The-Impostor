@@ -47,7 +47,7 @@ def run(theme='neon', lang='en', shots=True):
         g = G(); assert len(g['order']) == 6
         for i in range(6):
             if i == 0 and shots: shot(pg, f'05_pass_{theme}')
-            pg.locator('.btn').first.click()                      # I'm X
+            pg.locator('.foot .btn').last.click()                      # I'm X
             card = pg.locator('.holdcard')
             box = card.bounding_box()
             pg.mouse.move(box['x'] + 50, box['y'] + 50); pg.mouse.down()
@@ -77,7 +77,7 @@ def run(theme='neon', lang='en', shots=True):
             voter = g['vote']['voters'][g['vote']['idx']]
             target = [p for p in g['players'] if p['id'] != voter and p['role'] == 'imp'][0] if True else None
             if target is None: target = [p for p in g['players'] if p['id'] != voter][0]
-            pg.locator('.btn').first.click(); pg.wait_for_timeout(80)
+            pg.locator('.foot .btn').last.click(); pg.wait_for_timeout(80)
             if i == 0 and shots: shot(pg, f'09_votepick_{theme}')
             idx = [p['id'] for p in g['players'] if p['id'] != voter].index(target['id']) if False else None
             pg.locator('.vopt', has_text=target['name']).click()
@@ -100,7 +100,7 @@ def run(theme='neon', lang='en', shots=True):
                 g = G()
                 if g['phase'] != 'vote': break
                 V = g['vote']; voter = V['voters'][V['idx']]
-                pg.locator('.btn').first.click(); pg.wait_for_timeout(60)
+                pg.locator('.foot .btn').last.click(); pg.wait_for_timeout(60)
                 tgt = [p for p in g['players'] if p['alive'] and p['id'] != voter and p['role'] == 'imp']
                 tgt = tgt[0] if tgt else [p for p in g['players'] if p['alive'] and p['id'] != voter][0]
                 pg.locator('.vopt', has_text=tgt['name']).click(); pg.locator('.btn').last.click(); pg.wait_for_timeout(100)

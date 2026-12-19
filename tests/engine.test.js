@@ -1,6 +1,6 @@
 const assert = require('assert');
 const E = require('../www/js/engine.js');
-const PACKS = require('../www/js/words.js');
+global.WORD_PACKS = require('../www/js/words.js'); require('../www/js/meta.js'); const PACKS = global.WORD_PACKS;
 let pass = 0; const t = (n, f) => { try { f(); pass++; console.log('  ok  ' + n); } catch (e) { console.error('FAIL  ' + n + '\n', e.message); process.exitCode = 1; } };
 const mk = n => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, emoji: '🙂', color: '#fff' }));
 const W = { text: 'Apple', similar: 'Pear', cat: 'Food' };
@@ -49,8 +49,8 @@ t('SUDDEN: correct vote continues until all caught', () => {
   let r = E.eliminate(g, a.id); assert.ok(!r.ended); assert.equal(g.winner, null);
   r = E.eliminate(g, b.id); assert.ok(r.ended); assert.equal(g.winner, 'civ'); assert.equal(g.reason, 'all_caught');
 });
-t('ELIM: wrong vote continues; impostor wins when 3 players remain', () => {
-  const g = game(5, {}, 1); let r = E.eliminate(g, civs(g)[0].id);
+t('ELIM (optional endAt3 on): impostor wins when 3 players remain', () => {
+  const g = game(5, { endAt3: true }, 1); let r = E.eliminate(g, civs(g)[0].id);
   assert.ok(!r.ended); assert.equal(E.alive(g).length, 4);
   r = E.eliminate(g, civs(g).filter(p => p.alive)[0].id);
   assert.ok(r.ended); assert.equal(g.winner, 'imp'); assert.equal(g.reason, 'three_left');
@@ -66,8 +66,15 @@ t('ELIM: catching the last impostor -> civilians win (even with 3 left)', () => 
 t('small games: 3 players, wrong vote ends game (elim)', () => {
   const g = game(3, {}, 1); E.eliminate(g, civs(g)[0].id); assert.equal(g.winner, 'imp');
 });
-t('small games: 4 players, one wrong vote ends game (elim, 3 left)', () => {
-  const g = game(4, {}, 1); E.eliminate(g, civs(g)[0].id); assert.equal(g.winner, 'imp'); assert.equal(g.reason, 'three_left');
+t('NEW default: game continues with 3 players left (4 players, 1 impostor)', () => {
+  const g = game(4, {}, 1); E.eliminate(g, civs(g)[0].id);
+  assert.equal(g.winner, null); assert.equal(E.alive(g).length, 3);
+  E.eliminate(g, civs(g).filter(p => p.alive)[0].id); assert.equal(g.winner, 'imp'); assert.equal(g.reason, 'outnumbered');
+});
+t('NEW default: with 3 left the civilians can still catch the impostor', () => {
+  const g = game(5, {}, 1); E.eliminate(g, civs(g)[0].id); E.eliminate(g, civs(g).filter(p => p.alive)[0].id);
+  assert.equal(E.alive(g).length, 3); assert.equal(g.winner, null);
+  E.eliminate(g, imps(g)[0].id); assert.equal(g.winner, 'civ');
 });
 t('big game: 9 players 3 impostors, long elimination run', () => {
   const g = game(9, {}, 3); E.eliminate(g, civs(g)[0].id); assert.equal(g.winner, null);
@@ -105,6 +112,32 @@ t('pickWord never repeats recent words and recycles when exhausted', () => {
   assert.equal(new Set(seen).size, 3);
   const r4 = E.pickWord(pool, recent); assert.ok(r4.word); assert.equal(r4.recent.length, 1);
 });
+t('laps: counted per full lap, reset every round, skip the dead', () => {
+  const g = game(4, { turnRounds: 2 }, 1); g.order = ['p0','p1','p2','p3'];
+  assert.ok(!E.lapsDone(g));
+  for (let i = 0; i < 4; i++) E.advanceTurn(g); assert.equal(g.cycles, 1); assert.ok(!E.lapsDone(g));
+  g.players[1].alive = false; for (let i = 0; i < 3; i++) E.advanceTurn(g); assert.equal(g.cycles, 2); assert.ok(E.lapsDone(g));
+  E.nextRound(g); assert.equal(g.cycles, 0); assert.ok(!game(4, { turnRounds: 0 }, 1).cycles);
+  assert.ok(!E.lapsDone(game(4, { turnRounds: 0 }, 1)));
+});
+t('difficulty: pool levels with fallback', () => {
+  const pool = []; for (let i = 0; i < 30; i++) pool.push({ id: 'w' + i, lv: 1 + (i % 3) });
+  assert.ok(E.levelFilter(pool, 'easy').every(w => w.lv === 1));
+  assert.ok(E.levelFilter(pool, 'medium').every(w => w.lv <= 2));
+  assert.ok(E.levelFilter(pool, 'hard').every(w => w.lv >= 2));
+  const tiny = [{ id: 'a', lv: 3 }, { id: 'b', lv: 3 }]; assert.equal(E.levelFilter(tiny, 'easy').length, 2);
+});
+t('difficulty: clues for impostor and civilians', () => {
+  const w = { pic: '🍎', simPic: '🍐', similar: 'Pear' };
+  let c = E.clues({ difficulty: 'easy', hint: 'off', pic: true }, w); assert.equal(c.hint, 'both'); assert.ok(c.pic && c.showCat);
+  c = E.clues({ difficulty: 'medium', hint: 'sim', pic: true }, w); assert.equal(c.hint, 'sim');
+  c = E.clues({ difficulty: 'medium', hint: 'sim', pic: false }, w); assert.ok(!c.pic);
+  c = E.clues({ difficulty: 'hard', hint: 'sim', pic: true }, w); assert.equal(c.hint, 'off'); assert.ok(!c.pic && !c.showCat);
+  c = E.clues({ difficulty: 'medium', hint: 'sim', pic: true }, { pic: '🍎', similar: '' }); assert.equal(c.hint, 'cat');
+  c = E.clues({ difficulty: 'easy', undercover: true, pic: true }, { pic: '🍎', similar: 'Pear' }); assert.ok(!c.pic && c.hint === 'off' && c.undercover);
+  c = E.clues({ difficulty: 'easy', undercover: true, pic: true }, w); assert.ok(c.pic);
+});
+t('every word has a picture or fallback, valid level; >=20 packs', () => { assert.ok(PACKS.length >= 20); PACKS.forEach(c => c.words.forEach(w => { assert.ok([1,2,3].includes(w.lv), c.id + w.en); assert.ok(w.pic, 'no pic: ' + c.id + ':' + w.en); })); });
 t('word packs: >=15 categories, >=40 words, every word has a distinct similar word', () => {
   assert.ok(PACKS.length >= 15);
   PACKS.forEach(c => {
