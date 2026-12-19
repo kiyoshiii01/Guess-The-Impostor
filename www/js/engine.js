@@ -1,6 +1,6 @@
 // Pure game logic (no DOM). Works in the browser (window.Engine) and in Node (tests).
 var Engine = (function () {
-  function recommended(n) { return n <= 5 ? 1 : n <= 8 ? 2 : n <= 11 ? 3 : 4; }
+  function recommended(n) { return n <= 5 ? 1 : n <= 8 ? 2 : n <= 11 ? 3 : Math.max(4, Math.round(n / 4)); }
   function maxImpostors(n) { return Math.max(1, Math.floor((n - 1) / 2)); }
   function clampImpostors(k, n) { return Math.max(1, Math.min(k, maxImpostors(n))); }
   function cleanName(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 14); }

@@ -2,7 +2,7 @@ var I18N = {
 en: {
  app:'Guess the Impostor', tagline:'One secret word. Someone is faking it.', play:'New game', resume:'Resume game', resumeSub:'Round {r} · {n} players',
  settings:'Settings', help:'How to play', whatsnew:"What's new", scoreboard:'Scoreboard', words:'Word packs', back:'Back', next:'Next', done:'Done', cancel:'Cancel', ok:'OK', save:'Save', delete:'Delete', close:'Close', yes:'Yes', no:'No', loading:'Loading…',
- players:'Players', addPlayer:'Add player', namePh:'Type a name', add:'Add', minPlayers:'You need at least 3 players.', maxPlayers:'Maximum is 15 players.', dupName:'That name is already in the list.', emptyName:'Type a name first.',
+ players:'Players', addPlayer:'Add player', namePh:'Type a name', add:'Add', minPlayers:'You need at least 3 players.', maxPlayers:'That is the maximum number of players.', dupName:'That name is already in the list.', emptyName:'Type a name first.',
  recent:'Recent names', groups:'Saved groups', saveGroup:'Save as group', groupName:'Group name', groupPh:'e.g. Family, Barkada', loadGroup:'Load group', noGroups:'No saved groups yet.', groupSaved:'Group saved.', clearAll:'Clear all', playersCount:'{n} players', pickAvatar:'Pick an avatar', renamePlayer:'Rename player',
  setup:'Game setup', categories:'Categories', selectAll:'All', selectNone:'None', customCat:'Custom', catNeed:'Pick at least one category.', wordsCount:'{n} words',
  mode:'Game mode', sudden:'Sudden death', suddenD:'One wrong vote and the impostors win.', elim:'Elimination', elimD:'Wrong votes remove players. Impostors win at 3 players left or when they equal the civilians.', recommendedFor5:'Best for 5+ players', smallNote:'With 3–4 players, one wrong vote already ends the game.',
@@ -26,7 +26,7 @@ en: {
 tl: {
  app:'Guess the Impostor', tagline:'Isang lihim na salita. May nagpapanggap.', play:'Bagong laro', resume:'Ituloy ang laro', resumeSub:'Round {r} · {n} manlalaro',
  settings:'Settings', help:'Paano maglaro', whatsnew:'Ano ang bago', scoreboard:'Scoreboard', words:'Word packs', back:'Balik', next:'Susunod', done:'Tapos', cancel:'Kanselahin', ok:'OK', save:'I-save', delete:'Burahin', close:'Isara', yes:'Oo', no:'Hindi', loading:'Naglo-load…',
- players:'Mga manlalaro', addPlayer:'Magdagdag ng manlalaro', namePh:'I-type ang pangalan', add:'Idagdag', minPlayers:'Kailangan ng hindi bababa sa 3 manlalaro.', maxPlayers:'Hanggang 15 manlalaro lang.', dupName:'Nasa listahan na ang pangalang iyon.', emptyName:'Mag-type muna ng pangalan.',
+ players:'Mga manlalaro', addPlayer:'Magdagdag ng manlalaro', namePh:'I-type ang pangalan', add:'Idagdag', minPlayers:'Kailangan ng hindi bababa sa 3 manlalaro.', maxPlayers:'Iyan na ang pinakamaraming manlalaro.', dupName:'Nasa listahan na ang pangalang iyon.', emptyName:'Mag-type muna ng pangalan.',
  recent:'Mga huling pangalan', groups:'Mga naka-save na grupo', saveGroup:'I-save bilang grupo', groupName:'Pangalan ng grupo', groupPh:'hal. Pamilya, Barkada', loadGroup:'I-load ang grupo', noGroups:'Wala pang naka-save na grupo.', groupSaved:'Na-save ang grupo.', clearAll:'Burahin lahat', playersCount:'{n} manlalaro', pickAvatar:'Pumili ng avatar', renamePlayer:'Palitan ang pangalan',
  setup:'Game setup', categories:'Mga kategorya', selectAll:'Lahat', selectNone:'Wala', customCat:'Custom', catNeed:'Pumili ng kahit isang kategorya.', wordsCount:'{n} salita',
  mode:'Game mode', sudden:'Sudden death', suddenD:'Isang maling boto, panalo agad ang mga impostor.', elim:'Elimination', elimD:'Natatanggal ang maling mababoto. Panalo ang impostor kapag 3 na lang ang natira o kapantay na nila ang mga sibilyan.', recommendedFor5:'Mas bagay sa 5+ manlalaro', smallNote:'Kapag 3–4 lang ang manlalaro, tapos na ang laro sa isang maling boto.',
@@ -98,7 +98,9 @@ Object.assign(I18N.en, {
  lapChip:'Lap {i}/{n}', voteAfter:'Vote (lap {i}/{n})', voteEarly:'Vote early?', voteEarlyBody:'Not all laps are done yet.', lapsDone:'All laps done. Time to vote!',
  endAt3:'Impostors win at 3 players left', endAt3D:'Off: the game goes on with 3 players. Impostors win when they equal the civilians.',
  cancelVote:'Cancel vote', cancelVoteQ:'Cancel the vote?', cancelVoteBody:'Votes already cast will be lost. You go back to the discussion.',
- cardOf:"{name}'s card", onlyThem:'Only {name} should look.', clueIdea:'Clue idea'
+ cardOf:"{name}'s card", onlyThem:'Only {name} should look.', clueIdea:'Clue idea',
+ navPad:'Bottom spacing', navAuto:'Auto', navS:'Small', navM:'Medium', navL:'Large',
+ navPadD:"Raises the bottom buttons if your phone's back/home bar covers them.", noVotesFor:'No votes: {names}', addMany:'Tip: paste several names separated by commas.'
 });
 Object.assign(I18N.tl, {
  elimD:'Natatanggal ang maling mababoto. Panalo ang impostor kapag kapantay na nila ang mga sibilyan.',
@@ -114,7 +116,9 @@ Object.assign(I18N.tl, {
  lapChip:'Ikot {i}/{n}', voteAfter:'Bumoto (ikot {i}/{n})', voteEarly:'Maaga bang bumoto?', voteEarlyBody:'Hindi pa tapos ang lahat ng ikot.', lapsDone:'Tapos na ang mga ikot. Oras na para bumoto!',
  endAt3:'Panalo ang impostor kapag 3 na lang', endAt3D:'Naka-off: tuloy ang laro kahit 3 na lang. Panalo ang impostor kapag kapantay na nila ang sibilyan.',
  cancelVote:'Kanselahin ang boto', cancelVoteQ:'Kanselahin ang botohan?', cancelVoteBody:'Mawawala ang mga botong naipasok na. Babalik kayo sa talakayan.',
- cardOf:'Card ni {name}', onlyThem:'Si {name} lang ang dapat tumingin.', clueIdea:'Ideya sa clue'
+ cardOf:'Card ni {name}', onlyThem:'Si {name} lang ang dapat tumingin.', clueIdea:'Ideya sa clue',
+ navPad:'Espasyo sa ibaba', navAuto:'Auto', navS:'Maliit', navM:'Katamtaman', navL:'Malaki',
+ navPadD:'Itinataas ang mga button sa ibaba kung natatakpan ng back/home bar ng phone.', noVotesFor:'Walang boto: {names}', addMany:'Tip: mag-paste ng maraming pangalan na pinaghiwalay ng comma.'
 });
 var CLUE_IDEAS = {
  en: ['Describe it using only a color or a shape.', 'Say where you would usually find it.', 'Say who uses it, or who likes it most.', 'Give a clue about how it feels, tastes or sounds.', 'Say what you do with it.', 'Say what it is NOT.', 'Describe its size: bigger or smaller than a chair?', 'Say a memory you have about it.', 'Give a clue a kid would understand.', 'Say when it is used: morning, night or special days?', 'Say what usually goes together with it.', 'Is it expensive or cheap? Say a hint.'],
@@ -129,6 +133,10 @@ HELP.en.splice(7, 0, ['Difficulty', 'Easy: simple words with pictures; the impos
 HELP.tl.splice(7, 0, ['Hirap', 'Madali: simpleng salita na may larawan; kategorya at katulad na salita ang hint ng impostor. Katamtaman: normal na salita. Mahirap: mas mahirap na salita, walang larawan, walang kategorya sa sibilyan at walang hint ang impostor.'],
   ['Ikot at botohan', 'Sa setup, piliin kung ilang ikot magsasalita ang lahat bago magbukas ang botohan. Wala = puwedeng bumoto anumang oras. Puwede mong kanselahin ang botohan at bumalik sa talakayan.'],
   ['Pagpasa ng phone', 'Piliin kung paano ang card: hawakan at pindutin ang Itago at ipasa, o hawakan para i-flip at bitawan lang para ipasa ang phone. Pareho ang itsura ng lahat ng card kaya walang makakahula kung sino ang impostor.']);
+CHANGELOG.unshift({ v: '1.2.0', items: [
+  'Unlimited players (add many names at once with commas)',
+  'Vote result screen scrolls with many players and the Continue button stays at the bottom',
+  'Bottom buttons now stay above the phone back/home bar (Settings > Bottom spacing)' ] });
 CHANGELOG.unshift({ v: '1.1.1', items: [
   'Fix: the picture now shows on the card in Undercover mode too (all similar words have pictures now)' ] });
 CHANGELOG.unshift({ v: '1.1.0', items: [

@@ -196,4 +196,57 @@ with sync_playwright() as p:
             assert g['clues']['pic'], (und, diff, g['word'])
             assert non_imp_cards >= (5 if und else 4), (und, diff, pics)
             print('L  pictures OK  undercover=%s %s  word=%s %s similar-pic=%s' % (und, diff, g['word']['text'], g['word']['pic'], g['word']['simPic'])); b.close()
+
+    # M: unlimited players (24), paste many names, result screen scrolls and Continue stays visible, bottom spacing
+    names = ['P%02d' % i for i in range(24)]
+    b, pg = fresh(p, [], dict(base, timer=0, voteStyle='quick', mode='elim', impAuto=True))
+    pg.locator('.btn.big').click(); pg.wait_for_timeout(100)
+    pg.fill('input[type=text]', ', '.join(names[:20]) + ',\n' + ', '.join(names[20:])); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    assert pg.locator('.prow').count() == 24, pg.locator('.prow').count()
+    pg.locator('.foot .btn').click(); pg.wait_for_timeout(150)
+    pg.locator('.foot .btn').click(); pg.wait_for_timeout(250)
+    g = G(pg); assert len(g['players']) == 24 and sum(1 for x in g['players'] if x['role'] == 'imp') == 6, g['cfg']['impostors']
+    for i in range(24):
+        pg.locator('.foot .btn').last.click(); card = pg.locator('.holdcard'); bx = card.bounding_box()
+        pg.mouse.move(bx['x'] + 40, bx['y'] + 40); pg.mouse.down(); pg.wait_for_timeout(80); pg.mouse.up(); pg.wait_for_timeout(40)
+        pg.locator('.btn.good').click(); pg.wait_for_timeout(50)
+    pg.locator('.btn.big').click(); pg.wait_for_timeout(150)
+    civ = [x for x in G(pg)['players'] if x['role'] == 'civ'][0]
+    pg.locator('.vopt', has_text=civ['name']).click(); pg.locator('.sheet .btn').last.click(); pg.wait_for_timeout(1600)
+    pg.screenshot(path=f'{SH}/40_result_many.png')
+    foot = pg.locator('.foot .btn').last.bounding_box(); vh = pg.evaluate('innerHeight')
+    assert foot['y'] + foot['height'] <= vh - 30, ('Continue must stay above the bottom bar', foot, vh)
+    pad = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.foot')).paddingBottom)")
+    assert pad >= 40, ('bottom spacing', pad)
+    assert pg.evaluate("(()=>{const c=document.querySelector('.center');return getComputedStyle(c).overflowY==='auto'})()")
+    pg.locator('.foot .btn').last.click(); pg.wait_for_timeout(250)
+    assert G(pg)['phase'] == 'discuss'
+    # settings: bottom spacing control changes the padding
+    pg.evaluate("window.__gti.S.navPad='large'"); 
+    print('M  24 players, paste names, scrollable result, Continue visible, bottom padding %.0fpx OK' % pad); b.close()
+
+    # N: secret vote with 24 players -> long vote count must scroll and Continue must stay at the bottom
+    b, pg = fresh(p, [], dict(base, timer=0, voteStyle='secret', mode='elim', impAuto=True))
+    pg.locator('.btn.big').click(); pg.wait_for_timeout(100)
+    pg.fill('input[type=text]', ', '.join(names)); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    pg.locator('.foot .btn').click(); pg.wait_for_timeout(150); pg.locator('.foot .btn').click(); pg.wait_for_timeout(250)
+    for i in range(24):
+        pg.locator('.foot .btn').last.click(); card = pg.locator('.holdcard'); bx = card.bounding_box()
+        pg.mouse.move(bx['x'] + 40, bx['y'] + 40); pg.mouse.down(); pg.wait_for_timeout(60); pg.mouse.up(); pg.wait_for_timeout(30)
+        pg.locator('.btn.good').click(); pg.wait_for_timeout(40)
+    pg.locator('.btn.big').click(); pg.wait_for_timeout(150)
+    for k in range(24):
+        g = G(pg); V = g['vote']; voter = nm(g, V['voters'][V['idx']]); i = int(voter[1:])
+        tgt = 'P05' if i in (0, 1, 2, 3, 4, 6, 7) else 'P%02d' % ((i + 1) % 24)
+        if tgt == voter: tgt = 'P06'
+        if tgt == 'P05' and i == 5: tgt = 'P06'
+        pg.locator('.foot .btn').last.click(); pg.wait_for_timeout(30)
+        pg.locator('.vopt', has_text=tgt).first.click(); pg.locator('.foot .btn').last.click(); pg.wait_for_timeout(40)
+    pg.wait_for_timeout(1700); pg.screenshot(path=f'{SH}/41_result_secret24.png')
+    m = pg.evaluate("(()=>{const c=document.querySelector('.center');return {sh:c.scrollHeight,ch:c.clientHeight}})()")
+    assert m['sh'] > m['ch'], ('vote count should overflow and scroll', m)
+    pg.evaluate("document.querySelector('.center').scrollTop=99999"); pg.wait_for_timeout(100); pg.screenshot(path=f'{SH}/42_result_secret24_bottom.png')
+    foot = pg.locator('.foot .btn').last.bounding_box(); vh = pg.evaluate('innerHeight')
+    assert foot['y'] + foot['height'] <= vh - 30
+    print('N  secret vote, 24 players: vote count scrolls (%d > %d px), Continue pinned at the bottom OK' % (m['sh'], m['ch'])); b.close()
 print('ERRORS:', errors if errors else 'none')

@@ -10,12 +10,13 @@ const imps = g => g.players.filter(p => p.role === 'imp');
 const civs = g => g.players.filter(p => p.role === 'civ');
 
 t('recommended impostors', () => {
-  [[3,1],[5,1],[6,2],[8,2],[9,3],[11,3],[12,4],[15,4]].forEach(([n,k]) => assert.equal(E.recommended(n), k, n));
+  [[3,1],[5,1],[6,2],[8,2],[9,3],[11,3],[12,4],[15,4],[20,5],[40,10]].forEach(([n,k]) => assert.equal(E.recommended(n), k, n));
 });
 t('max impostors = floor((n-1)/2)', () => {
   [[3,1],[4,1],[5,2],[6,2],[7,3],[15,7]].forEach(([n,k]) => assert.equal(E.maxImpostors(n), k, n));
   assert.equal(imps(game(5, {}, 9)).length, 2);
 });
+t('unlimited players: 60 players work, max impostors scales', () => { const g = game(60, {}, E.recommended(60)); assert.equal(g.players.length, 60); assert.equal(imps(g).length, 15); assert.equal(E.maxImpostors(60), 29); });
 t('names: trim, case-insensitive duplicates', () => {
   assert.equal(E.cleanName('  Anna   Marie '), 'Anna Marie');
   assert.ok(E.hasName([{ name: 'Anna' }], 'aNNa'));

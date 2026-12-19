@@ -23,7 +23,7 @@ var LS = {
   del: function (k) { try { localStorage.removeItem('gti.' + k); } catch (e) {} }
 };
 var DEF_SET = { lang: 'en', theme: 'neon', accent: null, avatarPack: 'animals', shape: 'circle', cardStyle: 'glass', textSize: 'm', nomotion: false,
-  bgm: true, bgmVol: 0.5, track: 'sneaky', sfx: true, sfxVol: 0.8, vib: true };
+  bgm: true, bgmVol: 0.5, track: 'sneaky', sfx: true, sfxVol: 0.8, vib: true, navPad: 'auto' };
 var DEF_CFG = { cats: ['food'], mode: 'elim', modeUser: false, impostors: 1, impAuto: true, hideCount: false, impKnow: false, hint: 'cat',
   undercover: false, timer: 3, autoVote: true, voteStyle: 'secret', lastChance: true,
   difficulty: 'medium', pic: true, turnRounds: 0, revealStyle: 'button', endAt3: false };
@@ -58,11 +58,22 @@ function shade(hex, f) {
   return '#' + ((1 << 24) | (c(r) << 16) | (c(g) << 8) | c(b)).toString(16).slice(1);
 }
 function lum(hex) { var n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; }
+var MAX_PLAYERS = 500;
+// Space kept free at the bottom so Android's back/home bar never covers the buttons.
+function applyNav() {
+  var probe = doc.createElement('div');
+  probe.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden';
+  doc.body.appendChild(probe);
+  var px = parseFloat(getComputedStyle(probe).paddingBottom) || 0; probe.remove();
+  var rem = { small: 1, medium: 2.6, large: 3.8 }[S.navPad];
+  if (rem == null) rem = px > 0 ? px / 16 : 2.6;   // auto: use the system value, or a safe default when the phone does not report it
+  doc.body.style.setProperty('--nav', rem + 'rem');
+}
 function applySettings() {
   var b = doc.body; b.setAttribute('data-theme', S.theme);
   b.className = 'cs-' + S.cardStyle + ' av-' + S.shape + (S.nomotion ? ' nomotion' : '');
   doc.documentElement.style.fontSize = { s: 14, m: 16, l: 18, xl: 20 }[S.textSize] + 'px';
-  doc.documentElement.lang = S.lang === 'tl' ? 'fil' : 'en';
+  doc.documentElement.lang = S.lang === 'tl' ? 'fil' : 'en'; applyNav();
   ['--accent', '--accent-d', '--on-accent'].forEach(function (p) { b.style.removeProperty(p); });
   if (S.accent) { b.style.setProperty('--accent', S.accent); b.style.setProperty('--accent-d', shade(S.accent, -0.38)); b.style.setProperty('--on-accent', lum(S.accent) > 0.6 ? '#1a1030' : '#fff'); }
   Sound.configure({ bgm: S.bgm, bgmVol: S.bgmVol, sfx: S.sfx, sfxVol: S.sfxVol, track: S.track });
@@ -285,18 +296,24 @@ function resumeGame(saved) {
 
 // players
 SCREENS.players = function () {
-  var inp = h('input', { type: 'text', placeholder: t('namePh'), maxlength: 14, enterkeyhint: 'done' });
-  function addName(n) {
-    n = E.cleanName(n); if (!n) { toast(t('emptyName')); return false; }
-    if (E.hasName(players, n)) { toast(t('dupName')); return false; }
-    if (players.length >= 15) { toast(t('maxPlayers')); return false; }
+  var inp = h('input', { type: 'text', placeholder: t('namePh'), maxlength: 2000, enterkeyhint: 'done' });
+  function addName(n, quiet) {
+    n = E.cleanName(n); if (!n) { if (!quiet) toast(t('emptyName')); return false; }
+    if (E.hasName(players, n)) { if (!quiet) toast(t('dupName')); return false; }
+    if (players.length >= MAX_PLAYERS) { if (!quiet) toast(t('maxPlayers')); return false; }
     var used = players.map(function (p) { return p.emoji; }), pack = PACKS[S.avatarPack] || PACKS.animals;
     var emoji = pack.filter(function (e) { return used.indexOf(e) < 0; })[0] || pack[players.length % pack.length];
     players.push({ name: n, emoji: emoji, color: COLORS[players.length % COLORS.length] });
     recent = [n].concat(recent.filter(function (r) { return r.toLowerCase() !== n.toLowerCase(); })).slice(0, 30);
     persist(); sfx('pop'); return true;
   }
-  function submit() { if (addName(inp.value)) { inp.value = ''; render(); setTimeout(function () { var i = $('input[type=text]'); if (i) i.focus(); }, 30); } }
+  function submit() {
+    var parts = inp.value.split(/[,;\n]+/).map(E.cleanName).filter(Boolean), ok = 0, bad = 0;
+    if (!parts.length) { toast(t('emptyName')); return; }
+    parts.forEach(function (n) { if (addName(n, true)) ok++; else bad++; });
+    if (bad) toast(t('dupName'));
+    if (ok) { inp.value = ''; render(); setTimeout(function () { var i = $('input[type=text]'); if (i) i.focus(); }, 30); }
+  }
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
   var list = h('div', { class: 'card' }, h('h2', {}, t('playersCount', { n: players.length })),
     players.length ? players.map(function (p, i) {
@@ -306,7 +323,7 @@ SCREENS.players = function () {
     }) : h('div', { class: 'muted' }, t('minPlayers')));
   var rec = recent.filter(function (r) { return !E.hasName(players, r); }).slice(0, 12);
   var body = h('div', { class: 'scroll' },
-    h('div', { class: 'card' }, h('div', { class: 'row' }, inp, btn(t('add'), 'sm', submit))), list,
+    h('div', { class: 'card' }, h('div', { class: 'row' }, inp, btn(t('add'), 'sm', submit)), h('div', { class: 'muted', style: 'margin-top:.4rem' }, t('addMany'))), list,
     rec.length ? h('div', { class: 'card' }, h('h2', {}, t('recent')), h('div', { class: 'wrap' }, rec.map(function (r) { return h('button', { class: 'chip', onclick: function () { if (addName(r)) render(); } }, '+ ' + r); }))) : null,
     h('div', { class: 'card' }, h('h2', {}, t('groups')), h('div', { class: 'row' },
       btn(t('loadGroup'), 'alt sm', groupsModal), btn(t('saveGroup'), 'alt sm', function () {
@@ -325,7 +342,7 @@ function pickAvatar(i) {
 function groupsModal() {
   var rows = groups.length ? groups.map(function (g, i) {
     return h('div', { class: 'prow' }, h('div', { class: 'grow' }, h('b', {}, g.name), h('div', { class: 'muted' }, g.players.map(function (p) { return p.name; }).join(', '))),
-      btn(t('loadGroup'), 'sm', function () { players = JSON.parse(JSON.stringify(g.players)).slice(0, 15); persist(); closeModal(); render(); }),
+      btn(t('loadGroup'), 'sm', function () { players = JSON.parse(JSON.stringify(g.players)); persist(); closeModal(); render(); }),
       h('button', { class: 'x', onclick: function () { groups.splice(i, 1); persist(); groupsModal(); } }, '🗑'));
   }) : h('p', {}, t('noGroups'));
   showModal([h('h3', {}, t('groups')), rows, h('div', { class: 'foot' }, btn(t('close'), 'alt', closeModal))]);
@@ -475,10 +492,12 @@ SCREENS.result = function () {
     h('div', { class: 'foot' }, btn(label, R.needsGuess ? 'bad' : '', afterResult)));
 };
 function tallyCard(counts) {
-  if (!counts) return null; var mx = Math.max.apply(null, Object.keys(counts).map(function (k) { return counts[k]; }).concat([1]));
-  return h('div', { class: 'card', style: 'width:100%;text-align:left' }, h('h2', {}, t('tally')), Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).map(function (id) {
-    var p = E.byId(G, id); return h('div', { class: 'bar-row' }, avatar(p), h('div', { style: 'width:5rem' }, p.name), h('div', { class: 'bar', style: 'width:' + (counts[id] / mx * 45) + '%' }), h('b', {}, counts[id]));
-  }));
+  if (!counts) return null; var ids = Object.keys(counts), mx = Math.max.apply(null, ids.map(function (k) { return counts[k]; }).concat([1]));
+  var voted = ids.filter(function (k) { return counts[k] > 0; }).sort(function (a, b) { return counts[b] - counts[a]; });
+  var none = ids.filter(function (k) { return !counts[k]; }).map(function (k) { return E.byId(G, k).name; });
+  return h('div', { class: 'card', style: 'width:100%;text-align:left' }, h('h2', {}, t('tally')), voted.map(function (id) {
+    var p = E.byId(G, id); return h('div', { class: 'bar-row' }, avatar(p), h('div', { style: 'width:5rem;overflow:hidden;text-overflow:ellipsis' }, p.name), h('div', { class: 'bar', style: 'width:' + (counts[id] / mx * 45) + '%' }), h('b', {}, counts[id]));
+  }), none.length ? h('div', { class: 'muted', style: 'margin-top:.4rem' }, t('noVotesFor', { names: none.join(', ') })) : null);
 }
 
 // last chance guess
@@ -545,6 +564,7 @@ SCREENS.settings = function () {
       h('div', { class: 'muted', style: 'margin:.8rem 0 .3rem' }, t('shape')), seg([['circle', t('sh_circle')], ['squircle', t('sh_squircle')], ['square', t('sh_square')]], S.shape, function (v) { up('shape', v); }),
       h('div', { class: 'muted', style: 'margin:.8rem 0 .3rem' }, t('cardStyle')), seg([['glass', t('cs_glass')], ['solid', t('cs_solid')], ['outline', t('cs_outline')]], S.cardStyle, function (v) { up('cardStyle', v); }),
       h('div', { class: 'muted', style: 'margin:.8rem 0 .3rem' }, t('textSize')), seg([['s', t('sz_s')], ['m', t('sz_m')], ['l', t('sz_l')], ['xl', t('sz_xl')]], S.textSize, function (v) { up('textSize', v); }),
+      h('div', { class: 'muted', style: 'margin:.8rem 0 .3rem' }, t('navPad')), seg([['auto', t('navAuto')], ['small', t('navS')], ['medium', t('navM')], ['large', t('navL')]], S.navPad, function (v) { up('navPad', v); }), h('div', { class: 'muted' }, t('navPadD')),
       toggle(t('reduceMotion'), null, S.nomotion, function (v) { up('nomotion', v); })),
     h('div', { class: 'card' }, h('h2', {}, t('language')), seg([['en', 'English'], ['tl', 'Filipino']], S.lang, function (v) { up('lang', v); })),
     h('div', { class: 'card' }, h('h2', {}, t('data')), h('div', { class: 'wrap' },
@@ -632,6 +652,7 @@ function boot() {
   setTimeout(function () { $('#splash').classList.add('out'); setTimeout(function () { var s = $('#splash'); if (s) s.remove(); }, 450); }, 1150);
   var started = false;
   doc.addEventListener('pointerdown', function () { Sound.unlock(); if (!started) { started = true; Sound.playBgm(); } }, { passive: true });
+  window.addEventListener('resize', applyNav);
   doc.addEventListener('visibilitychange', function () {
     if (doc.hidden) { Sound.pause(); } else { Sound.resume(); if (wantAwake) keepAwake(true); tick(); }
   });
