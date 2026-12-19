@@ -1,6 +1,6 @@
 const assert = require('assert');
 const E = require('../www/js/engine.js');
-global.WORD_PACKS = require('../www/js/words.js'); require('../www/js/meta.js'); const PACKS = global.WORD_PACKS;
+global.WORD_PACKS = require('../www/js/words.js'); require('../www/js/meta.js'); eval(require('fs').readFileSync(__dirname + '/../www/js/simmeta.js', 'utf8').replace('var SIM_META', 'global.SIM_META')); const PACKS = global.WORD_PACKS;
 let pass = 0; const t = (n, f) => { try { f(); pass++; console.log('  ok  ' + n); } catch (e) { console.error('FAIL  ' + n + '\n', e.message); process.exitCode = 1; } };
 const mk = n => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, emoji: '🙂', color: '#fff' }));
 const W = { text: 'Apple', similar: 'Pear', cat: 'Food' };
@@ -138,6 +138,7 @@ t('difficulty: clues for impostor and civilians', () => {
   c = E.clues({ difficulty: 'easy', undercover: true, pic: true }, w); assert.ok(c.pic);
 });
 t('every word has a picture or fallback, valid level; >=20 packs', () => { assert.ok(PACKS.length >= 20); PACKS.forEach(c => c.words.forEach(w => { assert.ok([1,2,3].includes(w.lv), c.id + w.en); assert.ok(w.pic, 'no pic: ' + c.id + ':' + w.en); })); });
+t('every similar word has a picture (needed for Undercover mode)', () => { PACKS.forEach(c => c.words.forEach(w => assert.ok(w.simPic, 'no similar pic: ' + c.id + ':' + w.sim))); });
 t('word packs: >=15 categories, >=40 words, every word has a distinct similar word', () => {
   assert.ok(PACKS.length >= 15);
   PACKS.forEach(c => {

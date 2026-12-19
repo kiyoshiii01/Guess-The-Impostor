@@ -18,7 +18,7 @@ def fresh(p, players, cfg, settings=None):
     pg.goto(f'http://127.0.0.1:{port}/index.html'); pg.wait_for_selector('#splash', state='detached', timeout=5000)
     return b, pg
 G = lambda pg: pg.evaluate('window.__gti.G')
-styles = []
+styles = []; pics = []
 def reveal_all(pg, n, grab=None):
     seen = []
     for i in range(n):
@@ -27,6 +27,7 @@ def reveal_all(pg, n, grab=None):
         pg.mouse.move(bx['x'] + 40, bx['y'] + 40); pg.mouse.down(); pg.wait_for_timeout(120)
         seen.append(pg.locator('.holdcard .face').inner_text())
         styles.append(pg.evaluate("(()=>{const f=document.querySelector('.holdcard .face'),s=getComputedStyle(f);return [s.borderTopColor,s.backgroundImage,s.color,getComputedStyle(document.querySelector('.holdcard .word')).color].join('|')})()"))
+        pics.append(pg.evaluate("!!document.querySelector('.holdcard .face .pic')"))
         pg.mouse.up(); pg.wait_for_timeout(60)
         pg.locator('.btn.good').click(); pg.wait_for_timeout(80)
     return seen
@@ -183,4 +184,16 @@ with sync_playwright() as p:
     assert pg.locator('.cat').count() >= 23
     pg.screenshot(path=f'{SH}/35_setup_tl.png'); b.close()
     print('K  23 categories, Filipino UI OK')
+
+    # L: pictures on every card, with and without Undercover (regression: pictures vanished in Undercover mode)
+    for und in [False, True]:
+        for diff in ['easy', 'medium']:
+            pics.clear()
+            b, pg = fresh(p, ['Ana', 'Ben', 'Carl', 'Dee', 'Eli'], dict(base, timer=0, undercover=und, difficulty=diff, pic=True, cats=['animals'] if diff == 'medium' else ['food']))
+            start(pg); reveal_all(pg, 5); g = G(pg)
+            imp_has = [x['role'] for x in g['players']]
+            non_imp_cards = sum(1 for x in pics if x)
+            assert g['clues']['pic'], (und, diff, g['word'])
+            assert non_imp_cards >= (5 if und else 4), (und, diff, pics)
+            print('L  pictures OK  undercover=%s %s  word=%s %s similar-pic=%s' % (und, diff, g['word']['text'], g['word']['pic'], g['word']['simPic'])); b.close()
 print('ERRORS:', errors if errors else 'none')

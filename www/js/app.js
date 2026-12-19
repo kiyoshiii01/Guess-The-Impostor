@@ -146,7 +146,7 @@ function buildPool(ids) {
     c.words.forEach(function (w) {
       if (c.builtin) {
         var sm = c.meta && c.meta[w.sim.toLowerCase()], tl = S.lang === 'tl' && w.tl;
-        pool.push({ id: w.id, text: tl ? w.tl : w.en, similar: tl ? (w.simTl || w.sim) : w.sim, cat: catName(c), pic: w.pic || '', simPic: sm ? sm.pic : '', lv: w.lv || 2 });
+        pool.push({ id: w.id, text: tl ? w.tl : w.en, similar: tl ? (w.simTl || w.sim) : w.sim, cat: catName(c), pic: w.pic || '', simPic: w.simPic || (sm ? sm.pic : ''), lv: w.lv || 2 });
       } else pool.push({ id: c.id + ':' + w.w.toLowerCase(), text: w.w, similar: w.s || '', cat: catName(c), pic: '', simPic: '', lv: 2 });
     });
   });

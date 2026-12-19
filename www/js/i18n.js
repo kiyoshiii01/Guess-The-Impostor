@@ -129,6 +129,8 @@ HELP.en.splice(7, 0, ['Difficulty', 'Easy: simple words with pictures; the impos
 HELP.tl.splice(7, 0, ['Hirap', 'Madali: simpleng salita na may larawan; kategorya at katulad na salita ang hint ng impostor. Katamtaman: normal na salita. Mahirap: mas mahirap na salita, walang larawan, walang kategorya sa sibilyan at walang hint ang impostor.'],
   ['Ikot at botohan', 'Sa setup, piliin kung ilang ikot magsasalita ang lahat bago magbukas ang botohan. Wala = puwedeng bumoto anumang oras. Puwede mong kanselahin ang botohan at bumalik sa talakayan.'],
   ['Pagpasa ng phone', 'Piliin kung paano ang card: hawakan at pindutin ang Itago at ipasa, o hawakan para i-flip at bitawan lang para ipasa ang phone. Pareho ang itsura ng lahat ng card kaya walang makakahula kung sino ang impostor.']);
+CHANGELOG.unshift({ v: '1.1.1', items: [
+  'Fix: the picture now shows on the card in Undercover mode too (all similar words have pictures now)' ] });
 CHANGELOG.unshift({ v: '1.1.0', items: [
   'New app icon and picture on the home screen',
   'Easy / Medium / Hard difficulty (pool of words, clues for civilians and the impostor)',
